@@ -11,6 +11,7 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await context.addInitScript(() => {
+    if (!localStorage.getItem('BW05S_app_v1:water-softener')) localStorage.setItem('BW05S_app_v1:water-softener', JSON.stringify({ waterInstallation: 'installed', waterUsed: 24 }));
     if (!localStorage.getItem('BW05S_app_v1:mode-preferences')) localStorage.setItem('BW05S_app_v1:mode-preferences', JSON.stringify({ names: { auto: '旧的标准洗改名' }, steps: {}, customIds: ['custom'] }));
   });
   await page.goto(`${base}#/app/cleaning-machine/home`);
@@ -25,11 +26,18 @@ try {
     assert.equal(await page.locator('.bw-mode-card.selected').count(), 0);
     assert.equal(await page.locator('.bw-mode-open[aria-expanded=true]').count(), 0);
   };
+  const openConsumables = async () => {
+    await page.getByRole('button', { name: '设备设置', exact: true }).click();
+    await page.locator('.bw-consumables-summary').click();
+  };
+  const returnFromConsumables = async () => {
+    await page.getByRole('button', { name: '返回', exact: true }).click();
+    await page.getByRole('button', { name: '返回', exact: true }).click();
+  };
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('BW05S_app_v1:machine')));
   assert.equal(await page.locator('.bw-child-lock').count(), 0);
   assert.equal(await page.locator('.bw-dock').count(), 0);
-  assert.deepEqual(await page.locator('.bw-supply-track > span').evaluateAll(nodes => nodes.map(node => node.style.height)), ['60%', '60%']);
-  assert.equal(await page.locator('.bw-product button').count(), 1, 'consumables share one hit target');
+  assert.equal(await page.locator('.bw-supply-bars, .bw-product button').count(), 0, 'control-page consumables are temporarily hidden');
   assert.equal(await page.locator('[data-mode=auto] .bw-card-duration').innerText(), '93 分钟');
   assert.equal(await page.locator('[data-mode=smart] .bw-card-duration').innerText(), '自动调节');
   for (const width of [320, 390, 430]) {
@@ -37,35 +45,21 @@ try {
     const geometry = await page.locator('.bw-product').evaluate(node => {
       const product = node.getBoundingClientRect();
       const image = node.querySelector('img').getBoundingClientRect();
-      const supplies = node.querySelector('.bw-supply-bars').getBoundingClientRect();
-      return { centered: Math.abs(image.x + image.width / 2 - product.x - product.width / 2),
-        gap: supplies.left - image.right, right: product.right - supplies.right,
-        bottom: product.bottom - supplies.bottom,
-        tracks: [...node.querySelectorAll('.bw-supply-track')].map(track => track.getBoundingClientRect().width) };
+      return { centered: Math.abs(image.x + image.width / 2 - product.x - product.width / 2) };
     });
     assert.ok(geometry.centered < 1, `product image stays centered at ${width}`);
-    assert.ok(geometry.gap >= 0, `product and supplies do not overlap at ${width}`);
-    assert.equal(geometry.right, 0);
-    assert.equal(geometry.bottom, 6);
-    assert.deepEqual(geometry.tracks, [8, 8]);
     assert.ok(await page.locator('.bw-mode-card').evaluateAll(nodes => nodes.every(node => {
       const name = node.querySelector('.bw-card-name').getBoundingClientRect();
       const duration = node.querySelector('.bw-card-duration').getBoundingClientRect();
       return name.bottom <= duration.top;
     })), 'mode names and durations do not overlap');
-    assert.ok(await page.locator('.bw-supply-bar').evaluateAll(nodes => nodes.every(node => {
-      const number = node.querySelector('strong').getBoundingClientRect();
-      const track = node.querySelector('.bw-supply-track').getBoundingClientRect();
-      const icon = node.querySelector('svg').getBoundingClientRect();
-      return number.bottom <= track.top && track.bottom <= icon.top;
-    })), 'counts above bars and icons below');
     await page.screenshot({ path: `tests/artifacts/modes/home-${width}.png` });
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('.bw-supply-bars').click();
+  await openConsumables();
   await page.waitForURL(/consumables/);
   assert.equal(await dialog.count(), 0);
-  await page.getByRole('button', { name: '返回', exact: true }).click();
+  await returnFromConsumables();
   await page.locator('.bw-mode-grid').first().waitFor();
   assert.equal(await page.locator('.bw-mode-card input').count(), 0, 'all card names are read-only');
   assert.equal(await page.locator('[data-mode=auto] .bw-card-name').innerText(), '标准洗', 'ignore old saved preset rename');
@@ -224,7 +218,7 @@ try {
   assert.equal(machine.customConfig[3].duration, 12);
   assert.ok(machine.lastUsedAt > 0);
   const before = machine.elapsedSeconds;
-  await page.locator('.bw-supply-bars').click();
+  await openConsumables();
   await page.waitForURL(/consumables/);
   assert.equal(await dialog.count(), 0, 'entering supplies does not auto-open detail');
   for (const width of [320, 390, 430]) {
@@ -246,7 +240,7 @@ try {
   await page.locator('.bw-consumable-card.hepa').click();
   await dialog.waitFor();
   await collapse();
-  await page.getByRole('button', { name: '返回', exact: true }).click();
+  await returnFromConsumables();
   await page.locator('.bw-progress').waitFor();
   assert.equal((await stored()).isRunning, true);
   await page.getByRole('button', { name: '暂停或继续清洗', exact: true }).click();
@@ -288,15 +282,15 @@ try {
     localStorage.setItem(key, JSON.stringify({ ...state, elapsedSeconds: elapsed }));
   }, machine.elapsedSeconds);
   await page.reload();
-  await page.locator('.bw-supply-bars').click();
-  await page.getByRole('button', { name: '返回', exact: true }).click();
+  await openConsumables();
+  await returnFromConsumables();
   assert.equal((await stored()).isRunning, false);
   const headerTop = await page.locator('.bw-header').evaluate(node => node.getBoundingClientRect().top);
   await page.getByRole('button', { name: '设备设置', exact: true }).click();
   assert.equal(await page.locator('.bw-header').evaluate(node => node.getBoundingClientRect().top), headerTop);
   assert.equal(await page.locator('.bw-summary-count').innerText(), '2 项耗材');
   assert.deepEqual(await page.locator('.bw-summary-info strong').allTextContents(), ['软水滤芯', 'HEPA 滤芯']);
-  assert.deepEqual(await page.locator('.bw-summary-info > span').allTextContents(), ['剩余 36 次', '剩余 216 次']);
+  assert.deepEqual(await page.locator('.bw-summary-info > span').allTextContents(), ['已安装 · 剩余 36 次', '剩余 216 次']);
   assert.deepEqual(await page.locator('.bw-summary-ring > span').allTextContents(), ['60%', '60%']);
   assert.deepEqual(await page.locator('.bw-summary-ring-value').evaluateAll(nodes => nodes.map(node => node.getAttribute('stroke-dasharray'))), ['60 100', '60 100']);
   for (const width of [320, 390]) {

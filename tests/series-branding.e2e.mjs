@@ -52,10 +52,9 @@ try {
       sizes[id] = await artworkSize('.bw-product img');
       assert.ok(await page.locator('.bw-product').evaluate(product => {
         const image = product.querySelector('img').getBoundingClientRect();
-        const bars = product.querySelector('.bw-supply-bars').getBoundingClientRect();
         const parent = product.getBoundingClientRect();
-        return image.right <= bars.left + 1 && Math.abs((image.left + image.right - parent.left - parent.right) / 2) < 2;
-      }), `${id}: centered image does not overlap consumables`);
+        return !product.querySelector('.bw-supply-bars') && Math.abs((image.left + image.right - parent.left - parent.right) / 2) < 2;
+      }), `${id}: image stays centered with consumables hidden`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.screenshot({ path: `tests/artifacts/series/${id}-${viewport.width}.png` });
       await page.getByRole('button', { name: '设备设置', exact: true }).click();

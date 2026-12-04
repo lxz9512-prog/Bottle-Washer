@@ -23,7 +23,7 @@ export const DEFAULT_CUSTOM_MODES: SubModeConfig[] = [
   { id: 'wash', label: 'Wash', enabled: false, duration: 29, min: 19, max: 45, step: 1, unit: 'min' },
   { id: 'sterilize', label: 'Steam', enabled: false, duration: 9, min: 7, max: 10, step: 1, unit: 'min' },
   { id: 'dry', label: 'Dry', enabled: false, duration: 55, min: 40, max: 70, step: 5, unit: 'min' },
-  { id: 'keep-warm', label: 'Keep Warm', enabled: false, duration: 72, min: 10, max: 72, step: 1, unit: 'h' },
+  { id: 'keep-warm', label: 'Keep Warm', enabled: false, duration: 72, min: 1, max: 72, step: 1, unit: 'h' },
 ];
 
 export interface DemoScreen {
@@ -60,9 +60,9 @@ export const DEMO_SCREENS: DemoScreen[] = [
     title: '自定义模式配置',
     description: [
       '支持最多三个自定义模式，名称与参数分别本地保存。',
-      '通过底部弹层配置清洗步骤，初始全部不勾选。',
-      'Wash/Steam/Dry/Keep Warm 可独立启用，支持步进或输入时长。',
-      'Wash 19–45 分钟、Steam 7–10 分钟、Dry 40–70 分钟、Keep Warm 10–72 小时。',
+      '通过底部弹层配置清洗步骤，Wash/Steam/Dry 初始不勾选，Keep Warm 默认选中且不可取消。',
+      'Wash/Steam/Dry 可独立启用，Keep Warm 必选，支持步进或输入时长。',
+      'Wash 19–45 分钟、Steam 7–10 分钟、Dry 40–70 分钟、Keep Warm 1–72 小时。',
       '点击 Start 按钮进入运行态，按配置执行清洗流程。',
     ],
   },

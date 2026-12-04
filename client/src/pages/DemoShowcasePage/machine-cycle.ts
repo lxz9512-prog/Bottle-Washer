@@ -6,10 +6,18 @@ export function cycleSteps(mode: string | null, custom: SubModeConfig[] | null):
     const enabled = step.id === 'wash' || step.id === 'dry';
     return { ...step, enabled, duration, ...(enabled ? { min: duration, max: duration, step: 1 } : {}) };
   });
-  if (custom || isCustomMode(mode)) return (custom ?? DEFAULT_CUSTOM_MODES).map(step => ({
-    ...step,
-    enabled: step.id === 'wash' && !!mode && !isCustomMode(mode) && mode !== 'sterilize-dry' ? true : step.enabled,
-  }));
+  if (custom || isCustomMode(mode)) {
+    const saved = custom ?? DEFAULT_CUSTOM_MODES;
+    const storage = DEFAULT_CUSTOM_MODES.find(step => step.id === 'keep-warm')!;
+    const steps = mode && !saved.some(step => step.id === 'keep-warm')
+      ? [...saved, storage]
+      : saved;
+    return steps.map(step => ({
+      ...step,
+      ...(step.id === 'keep-warm' ? { min: storage.min, max: storage.max, step: storage.step } : {}),
+      enabled: isRequiredCycleStep(mode, step.id) || step.enabled,
+    }));
+  }
   return DEFAULT_CUSTOM_MODES.map(step => ({
     ...step,
     enabled: mode === 'sterilize-dry' ? step.id !== 'wash' : true,
@@ -24,7 +32,7 @@ export function isCustomMode(mode: string | null) {
 export function isRequiredCycleStep(mode: string | null, stepId: string) {
   return mode === 'self-clean'
     ? stepId === 'wash' || stepId === 'dry'
-    : stepId === 'wash' && !isCustomMode(mode) && mode !== 'sterilize-dry';
+    : !!mode && (stepId === 'keep-warm' || stepId === 'wash' && !isCustomMode(mode) && mode !== 'sterilize-dry');
 }
 
 export function cycleMinutes(steps: SubModeConfig[]) {
@@ -72,6 +80,6 @@ export function pausedCycleEdits(mode: string | null, steps: SubModeConfig[], dr
   return steps.map(step => {
     const edit = draft.find(item => item.id === step.id);
     if (!edit || locked[step.id] || (!custom && (step.id === 'wash' || !available.find(item => item.id === step.id)?.enabled))) return { ...step };
-    return { ...step, enabled: edit.enabled, duration: custom || step.id === 'keep-warm' ? normalizeDuration(String(edit.duration), step).value : step.duration };
+    return { ...step, enabled: isRequiredCycleStep(mode, step.id) || edit.enabled, duration: custom || step.id === 'keep-warm' ? normalizeDuration(String(edit.duration), step).value : step.duration };
   });
 }

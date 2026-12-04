@@ -9,6 +9,7 @@ import type { SubModeConfig } from './demo-constants';
 import './device-ui.css';
 import { getDeviceName, getMachineModel } from './machine-models';
 import { needsCleaningReminder } from './machine-maintenance';
+import { waterRemaining } from './water-softener';
 
 export function useDeviceCopy() {
   const { locale, t } = useLocale();
@@ -22,12 +23,14 @@ export function useDeviceUnavailable() {
 
 export function DeviceSurface({ children }: { children: ReactNode }) {
   const { darkMode } = useDarkMode();
-  const { presentation } = useSyncExternalStore(cleaningMachineStore.subscribe, cleaningMachineStore.getSnapshot);
-  return <div className={`bw-device ${darkMode ? 'bw-dark' : ''} ${presentation === 'offline' ? 'bw-disabled' : ''}`}>{children}<DeviceFeedback key={presentation} /></div>;
+  const machine = useSyncExternalStore(cleaningMachineStore.subscribe, cleaningMachineStore.getSnapshot);
+  const { presentation } = machine;
+  return <div className={`bw-device ${darkMode ? 'bw-dark' : ''} ${presentation === 'offline' ? 'bw-disabled' : ''}`}>{children}<DeviceFeedback key={`${presentation}:${machine.waterInstallation}:${waterRemaining(machine) === 0}`} /></div>;
 }
 
 function DeviceFeedback() {
-  const { presentation } = useSyncExternalStore(cleaningMachineStore.subscribe, cleaningMachineStore.getSnapshot);
+  const machine = useSyncExternalStore(cleaningMachineStore.subscribe, cleaningMachineStore.getSnapshot);
+  const presentation = machine.presentation === 'normal' && machine.waterInstallation === 'installed' && waterRemaining(machine) === 0 ? 'filter-expired' : machine.presentation;
   const { copy } = useDeviceCopy();
   const model = getMachineModel();
   const [panel, setPanel] = useState<'connecting' | 'failed' | 'support' | null>(null);
@@ -40,6 +43,7 @@ function DeviceFeedback() {
   const clear = () => cleaningMachineStore.set({ presentation: 'normal' });
   const reconnect = () => setPanel('connecting');
   if (presentation === 'normal') return null;
+  if (presentation.startsWith('filter-') && machine.waterInstallation !== 'installed') return null;
   if (presentation.startsWith('error-')) return <div data-screen-overlay className="bw-overlay bw-confirm-overlay"><div className="bw-backdrop" /><section className="bw-confirm" role="dialog" aria-modal="true" aria-label={copy('Error Message', '故障提示')}><h2>{panel === 'support' ? copy('Contact Support', '联系支持') : copy('Error Message', '故障提示')}</h2><p className="bw-sheet-context">{panel === 'support' ? copy(`Please contact customer support through your purchase channel and provide the ${model.name} model and AF error code.`, `请通过购买渠道联系客服，并提供 ${model.name} 型号及 AF 故障代码。`) : `[${presentation === 'error-df' ? 'DF' : 'AF'}] ${copy('An error has occurred with the device. Please check it.', '设备发生故障，请检查设备。')}`}</p><button className="bw-stop" onClick={presentation === 'error-df' || panel === 'support' ? clear : () => setPanel('support')}>{presentation === 'error-df' || panel === 'support' ? copy('OK', '好的') : copy('Contact Us', '联系我们')}</button></section></div>;
   return <>
     {!dismissed && <div className="bw-feedback-banner" role="status">{presentation === 'offline' ? <WifiOff size={16} /> : <CircleAlert size={16} />}<div><p>{presentation === 'offline' ? copy('Device offline. Please reconnect the device.', '设备已离线，请重新连接。') : presentation === 'filter-soon' ? copy('The water softener filter is about to expire. Please replace it promptly.', '软水滤芯即将到期，请及时更换。') : copy('The water softener filter has expired. Please replace it as soon as possible.', '软水滤芯已到期，请尽快更换。')}</p>{presentation === 'offline' && <button onClick={reconnect}>{copy('Reconnect Now', '立即重连')}</button>}</div><button className="bw-dismiss" aria-label={copy('Dismiss notice', '关闭提醒')} onClick={() => setDismissed(true)}><X size={13} /></button></div>}
@@ -69,16 +73,22 @@ export function MachineCleaningReminder() {
   </div>;
 }
 
-export function DeviceProduct({ onConsumables }: { onConsumables?: () => void }) {
+export function DeviceProduct({ onConsumables, showConsumables = false }: { onConsumables?: () => void; showConsumables?: boolean }) {
   const { copy } = useDeviceCopy();
+  const water = useSyncExternalStore(cleaningMachineStore.subscribe, cleaningMachineStore.getSnapshot);
   const model = getMachineModel();
-  const supplies = [{ id: 'water', count: 36, max: 60, Icon: Droplets }, { id: 'hepa', count: 216, max: 360, Icon: Wind }].filter(item => (model.consumables as readonly string[]).includes(item.id));
+  const supplies = [{ id: 'water', count: waterRemaining(water), max: 60, Icon: Droplets }, { id: 'hepa', count: 216, max: 360, Icon: Wind }].filter(item => (model.consumables as readonly string[]).includes(item.id));
+  const waterStatus = water.waterInstallation === 'not-installed' ? copy('Not installed', '未安装') : copy('Not confirmed', '待确认');
+  const supplyLabel = supplies.map(item => item.id === 'water' && water.waterInstallation !== 'installed' ? `${copy('Water softener', '软水滤芯')} ${waterStatus}` : copy(`${item.id === 'water' ? 'Water softener' : 'HEPA'}: ${item.count} uses left`, `${item.id === 'water' ? '软水滤芯' : 'HEPA'}剩余${item.count}`)).join(copy(', ', '，'));
   return <div className={`bw-product ${onConsumables ? 'bw-product-with-supplies' : ''}`}><img src={model.image} alt={model.name} />
-    {onConsumables && <button className="bw-supply-bars" onClick={onConsumables} title={copy('Consumables', '耗材管理')} aria-label={copy(`Consumables: ${supplies.map(item => `${item.id === 'water' ? 'water softener' : 'HEPA'} ${item.count}`).join(', ')}`, `耗材管理：${supplies.map(item => `${item.id === 'water' ? '软水滤芯' : 'HEPA'}剩余${item.count}`).join('，')}`)}>{supplies.map(({ id, count, max, Icon }) => <span key={id} className={`bw-supply-bar ${id}`}><strong>{count}</strong><span className="bw-supply-track"><span style={{ height: `${count / max * 100}%` }} /></span><Icon size={16} /></span>)}</button>}
+    {showConsumables && onConsumables && <button className="bw-supply-bars" onClick={onConsumables} title={copy('Consumables', '耗材管理')} aria-label={`${copy('Consumables: ', '耗材管理：')}${supplyLabel}`}>{supplies.map(({ id, count, max, Icon }) => {
+      const showLife = id !== 'water' || water.waterInstallation === 'installed';
+      return <span key={id} className={`bw-supply-bar ${id} ${showLife ? '' : 'untracked'}`}><strong>{showLife ? count : waterStatus}</strong>{showLife && <span className="bw-supply-track"><span style={{ height: `${count / max * 100}%` }} /></span>}<Icon size={16} /></span>;
+    })}</button>}
   </div>;
 }
 
-export function DeviceSheet({ title, onClose, children, heading, footer, closeRequested = false }: { title: string; onClose: () => void; children: ReactNode; heading?: ReactNode; footer?: ReactNode; closeRequested?: boolean }) {
+export function DeviceSheet({ title, onClose, onDismiss, children, heading, footer, closeRequested = false }: { title: string; onClose: () => void; onDismiss?: () => void; children: ReactNode; heading?: ReactNode; footer?: ReactNode; closeRequested?: boolean }) {
   const { copy } = useDeviceCopy();
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -88,7 +98,7 @@ export function DeviceSheet({ title, onClose, children, heading, footer, closeRe
   const didDrag = useRef(false);
   const finishClose = useRef(onClose);
   finishClose.current = onClose;
-  const dismiss = () => setClosing(true);
+  const dismiss = () => { onDismiss?.(); setClosing(true); };
   useEffect(() => { if (closeRequested) setClosing(true); }, [closeRequested]);
   useEffect(() => {
     if (!closing) return;

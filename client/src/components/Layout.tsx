@@ -15,7 +15,7 @@ import { getMachineModel, machinePath, supportsMode } from '../pages/DemoShowcas
 import PreviewControls from './PreviewControls';
 import InteractionNotes from '../demo/InteractionNotes';
 
-const directory = ['devices', 'home', 'custom-mode', 'smart-mode', 'run-control', 'settings', 'consumables', 'device-info', 'baby-items', 'other-settings', 'notifications'];
+const directory = ['devices', 'home', 'custom-mode', 'smart-mode', 'run-control', 'settings', 'consumables', 'water-softener', 'device-info', 'baby-items', 'other-settings', 'notifications'];
 export default function Layout() {
   const machine = useMachineClock();
   const model = getMachineModel();
@@ -136,6 +136,7 @@ export default function Layout() {
           <nav>
             {directory
               .filter((id) => id !== 'smart-mode' || supportsMode('smart'))
+              .filter((id) => id !== 'water-softener' || (model.consumables as readonly string[]).includes('water'))
               .map((id) => (
                 <button
                   key={id}

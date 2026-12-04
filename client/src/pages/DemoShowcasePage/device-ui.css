@@ -143,4 +143,36 @@
 .bw-consumable-detail > svg { color: color-mix(in srgb, var(--supply-color) 70%, #253a3a); display: block; margin: 0 auto 20px; }
 .bw-consumable-detail strong { display: block; text-align: center; font-size: 32px; font-weight: 500; margin-bottom: 20px; }
 .bw-consumable-detail p { font-size: 12px; line-height: 20px; margin: 20px 0 0; color: var(--bw-muted); }
+
+.bw-supply-bar.untracked { width: 44px; align-self: flex-end; }
+.bw-supply-bar.untracked strong { font-size: 10px; line-height: 14px; text-align: center; overflow-wrap: anywhere; }
+.bw-filter-card-status { font-size: 12px; line-height: 18px; color: var(--bw-muted); }
+.bw-water-detail { padding-top: 12px; }
+.bw-water-overview, .bw-water-help { padding: 22px 18px; border-radius: 20px; background: var(--bw-card); margin-bottom: 16px; }
+.bw-water-illustration { display: flex; align-items: center; justify-content: center; width: 92px; height: 92px; border-radius: 28px; background: var(--supply-bg); color: #447c70; margin: 0 auto 26px; }
+.bw-water-overview h2 { font-size: 16px; line-height: 23px; text-align: center; font-weight: 600; margin: 0 0 12px; }
+.bw-water-overview p, .bw-water-help p, .bw-water-sheet-hint { font-size: 12px; line-height: 20px; color: color-mix(in srgb, var(--bw-ink) 65%, var(--bw-card)); margin: 16px 0 0; }
+.bw-water-metrics { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.bw-water-metrics > div { min-width: 0; }
+.bw-water-metrics strong { display: block; font-size: 22px; font-weight: 600; line-height: 30px; }
+.bw-water-metrics small { font-size: 15px; }
+.bw-water-metrics span { font-size: 11px; line-height: 16px; color: color-mix(in srgb, var(--bw-ink) 65%, var(--bw-card)); overflow-wrap: anywhere; }
+.bw-water-rated, .bw-water-install-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 18px 16px; border: 0; border-radius: 16px; background: var(--bw-card); color: var(--bw-ink); margin-bottom: 12px; font-size: 13px; line-height: 20px; text-align: left; }
+.bw-water-rated > span:first-child, .bw-water-install-row > span { flex: 1; min-width: 0; }
+.bw-water-rated > span:last-child { color: var(--bw-muted); }
+.bw-water-install-row strong { font-size: 12px; font-weight: 500; color: #2876ad; }
+.bw-water-install-row > svg { color: var(--bw-muted); flex-shrink: 0; }
+.bw-water-help { margin-top: 16px; }
+.bw-water-help h2 { font-size: 13px; line-height: 20px; font-weight: 600; margin: 0; }
+.bw-water-help p { margin-top: 10px; }
+.bw-water-overview .bw-water-expired { color: #b44f37; }
+.bw-install-options { display: flex; flex-direction: column; gap: 10px; margin: 20px 0; }
+.bw-install-options button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 14px 16px; border: 1px solid var(--bw-line); border-radius: 14px; background: var(--bw-card); color: var(--bw-ink); font-size: 14px; text-align: left; }
+.bw-install-options button[aria-checked="true"] { border-color: var(--bw-blue); }
+.bw-install-radio { display: flex; align-items: center; justify-content: center; border: 1px solid #b7b7bf; width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
+.bw-install-radio.selected { background: var(--bw-blue); border-color: var(--bw-blue); color: white; }
+.bw-water-sheet-hint { margin-bottom: 0; }
+.bw-device:has(.bw-water-detail) .bw-sheet-footer { grid-template-columns: minmax(0,1fr); }
+.bw-device:has(.bw-water-detail) .bw-sheet-footer .bw-text-button { margin-top: 0; }
+.bw-device:has(.bw-water-detail) .bw-sheet-heading h2 { height: auto; min-height: 34px; margin-bottom: 12px; }
 @media (prefers-reduced-motion: reduce) { .bw-device *, .bw-running-state * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

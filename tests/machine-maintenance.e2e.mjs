@@ -6,7 +6,9 @@ import ts from 'typescript';
 const base = process.env.APP_URL ?? 'http://127.0.0.1:5185/';
 const constants = ts.transpile(await readFile(new URL('../client/src/pages/DemoShowcasePage/demo-constants.ts', import.meta.url), 'utf8'), { module: ts.ModuleKind.ESNext });
 const { DEFAULT_CUSTOM_MODES } = await import(`data:text/javascript;base64,${Buffer.from(constants).toString('base64')}`);
-const washOnly = DEFAULT_CUSTOM_MODES.map(step => ({ ...step, enabled: step.id === 'wash' }));
+// Keep repeated milestones within days of simulated time rather than weeks.
+const storageHours = 10;
+const washOnly = DEFAULT_CUSTOM_MODES.map(step => ({ ...step, enabled: step.id === 'wash', ...(step.id === 'keep-warm' ? { duration: storageHours } : {}) }));
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 await mkdir('tests/artifacts/maintenance', { recursive: true });
 try {
@@ -40,11 +42,12 @@ try {
       assert.equal(await banner.count(), 0, 'no reminder during running');
       const before = (await saved()).completedWorkCount;
       await page.clock.fastForward(29 * 60 * 1000);
-      await screen.getByRole('button', { name: '暂停或继续清洗', exact: true }).getByText('完成', { exact: true }).waitFor();
       assert.equal((await saved()).completedWorkCount, before + 1);
       await page.clock.runFor(2100);
       assert.equal((await saved()).completedWorkCount, before + 1, 'repeated completion ticks never duplicate uses');
       assert.equal(await banner.count(), 0, 'completion screen does not show the home reminder');
+      await page.clock.fastForward(storageHours * 60 * 60 * 1000);
+      await screen.getByRole('button', { name: '暂停或继续清洗', exact: true }).getByText('完成', { exact: true }).waitFor();
       await screen.getByRole('button', { name: '暂停或继续清洗', exact: true }).click();
       await screen.locator('[data-mode=auto]').waitFor();
     };
@@ -117,7 +120,7 @@ try {
     assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).completedWorkCount, otherPrefix + 'machine-maintenance'), 0);
     if (model === 'bw05p') {
       await page.evaluate(experience => localStorage.setItem(`BW05S_${experience}_v1:preferences`, JSON.stringify({ locale: 'en', darkMode: false })), experience);
-      await page.reload(); await banner.waitFor();
+      await page.reload(); await screen.locator('[data-mode=auto]').waitFor(); await banner.waitFor();
       assert.match(await banner.innerText(), /Used 10 times/);
       assert.ok(await banner.evaluate(node => node.scrollWidth <= node.clientWidth));
       await page.screenshot({ path: `tests/artifacts/maintenance/${experience}-english.png` });

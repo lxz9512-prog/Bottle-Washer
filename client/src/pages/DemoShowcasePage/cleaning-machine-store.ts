@@ -2,8 +2,9 @@ import type { SubModeConfig, ModeConfig } from './demo-constants';
 import { activateMachineModel, getMachineModel, MACHINE_MODELS, machineLocal, supportsMode, type MachineModelId } from './machine-models';
 import { isApp } from '../../runtime';
 import { cleaningReminderMilestone, DEFAULT_MAINTENANCE, normalizeMaintenance, updateMaintenance, type MachineMaintenance } from './machine-maintenance';
+import { DEFAULT_WATER_SOFTENER, normalizeWaterSoftener, updateWaterSoftener, type WaterSoftener } from './water-softener';
 
-export interface CleaningMachineState extends MachineMaintenance {
+export interface CleaningMachineState extends MachineMaintenance, WaterSoftener {
   activeScreen: string;
   selectedMode: string | null;
   isRunning: boolean;
@@ -21,6 +22,7 @@ export interface CleaningMachineState extends MachineMaintenance {
 
 const DEFAULT_STATE: CleaningMachineState = {
   ...DEFAULT_MAINTENANCE,
+  ...DEFAULT_WATER_SOFTENER,
   activeScreen: 'home',
   selectedMode: null,
   isRunning: true,
@@ -38,20 +40,23 @@ const DEFAULT_STATE: CleaningMachineState = {
 
 function sanitize(state: CleaningMachineState, id: MachineModelId): CleaningMachineState {
   if ((state.selectedMode && !supportsMode(state.selectedMode, id)) || (state.modeConfig && !supportsMode(state.modeConfig.modeId, id))) {
-    state = { ...DEFAULT_STATE, ...normalizeMaintenance(state), lastUsedAt: state.lastUsedAt, cycleUsageRecorded: false };
+    state = { ...DEFAULT_STATE, ...normalizeMaintenance(state), ...normalizeWaterSoftener(state), lastUsedAt: state.lastUsedAt, cycleUsageRecorded: false, waterCycleRecorded: false };
   }
   if (state.lastUsedMode && !supportsMode(state.lastUsedMode, id)) state = { ...state, lastUsedMode: null };
   if (state.activeScreen === 'smart-mode' && !supportsMode('smart', id)) state = { ...state, activeScreen: 'home' };
   if (id === 'bw05a' && state.presentation.startsWith('filter-')) state = { ...state, presentation: 'normal' };
+  if (id === 'bw05a') state = { ...state, ...DEFAULT_WATER_SOFTENER };
   return state;
 }
 let states = Object.fromEntries(MACHINE_MODELS.map(({ id }) => {
   const saved = isApp ? machineLocal.get<Partial<CleaningMachineState>>('machine', {}, id) : {};
   const maintenance = machineLocal.get<Partial<MachineMaintenance>>('machine-maintenance', saved, id);
-  const initial = sanitize({ ...DEFAULT_STATE, ...saved, ...normalizeMaintenance({ ...saved, ...maintenance }), presentation: 'normal' }, id);
-  const state = { ...initial, ...updateMaintenance(initial, initial) };
+  const water = machineLocal.get<Partial<WaterSoftener>>('water-softener', saved, id);
+  const initial = sanitize({ ...DEFAULT_STATE, ...saved, ...normalizeMaintenance({ ...saved, ...maintenance }), ...normalizeWaterSoftener({ ...saved, ...water }), presentation: 'normal' }, id);
+  const state = { ...initial, ...updateMaintenance(initial, initial), ...(id === 'bw05a' ? DEFAULT_WATER_SOFTENER : updateWaterSoftener(initial, initial)) };
   if (isApp) machineLocal.set('machine', state, id);
   saveMaintenance(state, id);
+  if (id !== 'bw05a') saveWater(state, id);
   return [id, state];
 })) as Record<MachineModelId, CleaningMachineState>;
 let listeners: Array<() => void> = [];
@@ -61,6 +66,9 @@ function saveMaintenance(state: MachineMaintenance, id: MachineModelId) {
     completedWorkCount: state.completedWorkCount,
     dismissedCleaningReminderAt: state.dismissedCleaningReminderAt,
   }, id);
+}
+function saveWater(state: WaterSoftener, id: MachineModelId) {
+  machineLocal.set('water-softener', { waterInstallation: state.waterInstallation, waterUsed: state.waterUsed }, id);
 }
 
 export const cleaningMachineStore = {
@@ -78,7 +86,9 @@ export const cleaningMachineStore = {
   set(partial: Partial<CleaningMachineState>, id: MachineModelId = getMachineModel().id) {
     const previous = states[id];
     const next = sanitize({ ...previous, ...partial }, id);
-    const state = { ...next, ...updateMaintenance(previous, next) };
+    const state = { ...next, ...updateMaintenance(previous, next), ...(id === 'bw05a' ? DEFAULT_WATER_SOFTENER : updateWaterSoftener(previous, next)) };
+    // Save before notifying so a failed storage write keeps the old UI state.
+    if (state.waterInstallation !== previous.waterInstallation || state.waterUsed !== previous.waterUsed) saveWater(state, id);
     states = { ...states, [id]: state };
     if (isApp) machineLocal.set('machine', state, id);
     if (state.completedWorkCount !== previous.completedWorkCount || state.dismissedCleaningReminderAt !== previous.dismissedCleaningReminderAt) saveMaintenance(state, id);
@@ -98,9 +108,11 @@ export const cleaningMachineStore = {
     const ids = all ? MACHINE_MODELS.map(model => model.id) : [getMachineModel().id];
     for (const id of ids) {
       const maintenance = all ? DEFAULT_MAINTENANCE : normalizeMaintenance(states[id]);
-      states = { ...states, [id]: { ...DEFAULT_STATE, ...maintenance, cycleUsageRecorded: false } };
+      const water = all ? DEFAULT_WATER_SOFTENER : normalizeWaterSoftener(states[id]);
+      states = { ...states, [id]: { ...DEFAULT_STATE, ...maintenance, ...water, cycleUsageRecorded: false, waterCycleRecorded: false } };
       if (isApp) machineLocal.set('machine', states[id], id);
       if (all) machineLocal.remove('machine-maintenance', id);
+      if (all) machineLocal.remove('water-softener', id);
     }
     listeners.forEach(fn => fn());
   },

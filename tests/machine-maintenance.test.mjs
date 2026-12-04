@@ -8,6 +8,7 @@ const asUrl = source => `data:text/javascript;base64,${Buffer.from(source).toStr
 const constantsUrl = asUrl(load('../client/src/pages/DemoShowcasePage/demo-constants.ts'));
 const cycleUrl = asUrl(load('../client/src/pages/DemoShowcasePage/machine-cycle.ts').replace('./demo-constants', constantsUrl));
 const maintenanceUrl = asUrl(load('../client/src/pages/DemoShowcasePage/machine-maintenance.ts').replace('./machine-cycle', cycleUrl));
+const waterUrl = asUrl(load('../client/src/pages/DemoShowcasePage/water-softener.ts').replace('./machine-cycle', cycleUrl));
 const { DEFAULT_MAINTENANCE, updateMaintenance, needsCleaningReminder, cleaningReminderMilestone } = await import(maintenanceUrl);
 const { cycleSteps } = await import(cycleUrl);
 const cycle = patch => ({ ...DEFAULT_MAINTENANCE, cycleActive: false, scheduleAt: null, selectedMode: 'auto', customConfig: null, elapsedSeconds: 0, ...patch });
@@ -81,7 +82,8 @@ function loadStore(isApp, disk = new Map()) {
   const source = load('../client/src/pages/DemoShowcasePage/cleaning-machine-store.ts')
     .replace('./machine-models', modelUrl)
     .replace('../../runtime', asUrl(`export const isApp=${isApp};`))
-    .replace('./machine-maintenance', maintenanceUrl);
+    .replace('./machine-maintenance', maintenanceUrl)
+    .replace('./water-softener', waterUrl);
   return import(asUrl(source)).then(module => module.cleaningMachineStore);
 }
 
@@ -109,4 +111,45 @@ test('device store persists dismissal across reloads and isolates models and res
     assert.equal(store.get().completedWorkCount, 0);
     assert.equal(disk.has('bw05s:machine-maintenance'), false);
   }
+});
+
+test('water status and history persist independently per model; toggles and scenario resets keep life', async () => {
+  for (const isApp of [false, true]) {
+    const disk = new Map();
+    let store = await loadStore(isApp, disk);
+    assert.equal(store.get().waterInstallation, 'unconfirmed');
+    store.set({ waterInstallation: 'installed' });
+    store.set({ cycleActive: true, selectedMode: 'auto', elapsedSeconds: 0 });
+    store.set({ elapsedSeconds: 93 * 60 });
+    assert.equal(store.get().waterUsed, 25);
+    store.set({ waterInstallation: 'not-installed' });
+    store = await loadStore(isApp, disk);
+    assert.equal(store.get().waterInstallation, 'not-installed');
+    assert.equal(store.get().waterUsed, 25);
+    assert.equal(store.get('bw05p').waterInstallation, 'unconfirmed');
+    store.set({ waterInstallation: 'installed' });
+    assert.equal(store.get().waterUsed, 25, 'toggle during completed storage does not add another use');
+    store.reset();
+    assert.equal(store.get().waterUsed, 25);
+    store.set({ waterUsed: 0 });
+    assert.equal(store.get().waterInstallation, 'installed');
+    assert.equal(store.get().waterUsed, 0);
+    store.set({ waterInstallation: 'installed', waterUsed: 60 }, 'bw05a');
+    assert.equal(store.get('bw05a').waterInstallation, 'unconfirmed', 'unsupported models cannot acquire water filter state');
+    store.reset(true);
+    assert.equal(store.get().waterInstallation, 'unconfirmed');
+    assert.equal(disk.has('bw05s:water-softener'), false);
+  }
+});
+
+test('reload settles a completed filter use once and persists the settlement', async () => {
+  const disk = new Map([
+    ['bw05s:machine', { selectedMode: 'auto', cycleActive: true, scheduleAt: null, elapsedSeconds: 93 * 60, waterInstallation: 'installed', waterUsed: 24 }],
+    ['bw05s:water-softener', { waterInstallation: 'installed', waterUsed: 24 }],
+  ]);
+  let store = await loadStore(true, disk);
+  assert.equal(store.get().waterUsed, 25);
+  store = await loadStore(true, disk);
+  assert.equal(store.get().waterUsed, 25);
+  assert.equal(disk.get('bw05s:water-softener').waterUsed, 25);
 });

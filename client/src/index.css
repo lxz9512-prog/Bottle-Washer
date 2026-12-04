@@ -6,6 +6,20 @@
 @source "../../node_modules/streamdown/dist/*.js";
 @config "../../tailwind.config.ts";
 
+:root {
+  --demo-blue: #0098ff;
+  --demo-blue-ink: #1468ad;
+  --demo-blue-soft: #e1f1ff;
+  --demo-background: linear-gradient(160deg, #e6eff9 0%, #f6f9fd 100%);
+  --demo-ink: #243247;
+  --demo-muted: #65758b;
+  --demo-subtle: #78879a;
+  --demo-border: #dae4f0;
+  --demo-surface: #f0f5fc;
+  --demo-switch-off: #b8c5d6;
+  --demo-line: #83b9e4;
+}
+
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;

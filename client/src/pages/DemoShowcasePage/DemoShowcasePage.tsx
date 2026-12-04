@@ -16,8 +16,9 @@ import { useDarkMode } from './useDarkMode';
 import { OperationState, useDemo, useDemoPage, useOperation } from '../../demo/react';
 import { demoEngine } from '../../demo/engine';
 import ConsumablesScreen from './ConsumablesScreen';
+import WaterSoftenerScreen from './WaterSoftenerScreen';
 import { loadModePreferences, saveModePreferences } from './mode-preferences';
-import { machinePath, supportsMode } from './machine-models';
+import { getMachineModel, machinePath, supportsMode } from './machine-models';
 
 export default function DemoShowcasePage() {
   const navigate = useNavigate();
@@ -26,9 +27,9 @@ export default function DemoShowcasePage() {
   const { selectedMode, isRunning, customConfig, lastUsedMode, modeConfig } = machine;
   const { screen: routeScreen } = useParams();
   const location = useLocation();
-  const validScreens = ['home', 'custom-mode', 'smart-mode', 'run-control', 'settings', 'other-settings', 'device-info', 'baby-items', 'consumables'];
+  const validScreens = ['home', 'custom-mode', 'smart-mode', 'run-control', 'settings', 'other-settings', 'device-info', 'baby-items', 'consumables', 'water-softener'];
   const requested = routeScreen && validScreens.includes(routeScreen) ? routeScreen : isApp ? 'home' : machine.activeScreen;
-  const requestedScreen = requested === 'smart-mode' && !supportsMode('smart') ? 'home' : requested;
+  const requestedScreen = requested === 'smart-mode' && !supportsMode('smart') ? 'home' : requested === 'water-softener' && !(getMachineModel().consumables as readonly string[]).includes('water') ? 'consumables' : requested;
   const controlScreen = selectedMode === 'smart' ? 'smart-mode' : 'run-control';
   const activeScreen = (machine.cycleActive || machine.scheduleAt) && ['home', 'device-control', 'custom-mode'].includes(requestedScreen) ? controlScreen : requestedScreen;
   const consumablesFrom = useRef('home');
@@ -89,14 +90,18 @@ export default function DemoShowcasePage() {
     case 'smart-mode': screen = <SmartModeScreen {...runningProps} />; break;
     case 'run-control': screen = <RunControlScreen {...runningProps} selectedMode={selectedMode} />; break;
     case 'settings': screen = <SettingsScreen onBack={() => returnTo(machine.scheduleAt || machine.cycleActive ? controlScreen : 'home')} onBabyItems={() => openScreen('baby-items')} onDeviceInfo={() => openScreen('device-info')} onOtherSettings={() => openScreen('other-settings')} onConsumables={() => openScreen('consumables')} />; break;
-    case 'consumables': screen = <ConsumablesScreen onBack={() => returnTo(location.state?.fromScreen ?? consumablesFrom.current)} />; break;
+    case 'consumables': screen = <ConsumablesScreen onBack={() => returnTo(location.state?.fromScreen ?? consumablesFrom.current)} onWaterSoftener={() => openScreen('water-softener')} />; break;
+    case 'water-softener': screen = <WaterSoftenerScreen onBack={() => {
+      if (location.state?.fromScreen === 'consumables') navigate(-1);
+      else navigate(machinePath('consumables'), { state: { fromScreen: 'settings' } });
+    }} />; break;
     case 'other-settings': screen = <OtherSettingsScreen onBack={() => returnTo('settings')} />; break;
     case 'device-info': screen = <DeviceInfoScreen onBack={() => returnTo('settings')} />; break;
     case 'baby-items': screen = <BabyItemsScreen onBack={() => returnTo('settings')} />; break;
     default: screen = null;
   }
   const hasDeviceBackground = ['home', 'device-control', 'custom-mode', 'run-control', 'smart-mode'].includes(activeScreen);
-  const hasManagedSafeArea = hasDeviceBackground || ['settings', 'consumables'].includes(activeScreen);
+  const hasManagedSafeArea = hasDeviceBackground || ['settings', 'consumables', 'water-softener'].includes(activeScreen);
   const background = darkMode ? '#121212' : hasDeviceBackground ? 'linear-gradient(180deg,#cce2ff 0%,#edf3fa 25%,#f9f7f5 46%,#f9f7f5 100%)' : '#F5F5F5';
   return <IPhoneFrame statusBarColor={darkMode ? '#FFFFFF' : '#000000'} background={background}>
     <div className="relative h-full flex flex-col" data-mobile-safe-area={hasManagedSafeArea ? 'device' : undefined}>

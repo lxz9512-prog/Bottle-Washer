@@ -49,8 +49,7 @@ try {
     assert.match(await page.locator('.bw-header h1').innerText(), new RegExp(id.toUpperCase()));
     const modes = await page.locator('[data-mode]').evaluateAll(nodes => nodes.map(node => node.dataset.mode));
     assert.deepEqual(modes, id === 'bw05s' ? ['smart', 'auto', 'rapid', 'sterilize-dry', 'self-clean', 'baby', 'bottles', 'food-bowl', 'delicate-wash', 'custom'] : id === 'bw05p' ? ['auto', 'rapid', 'intensive', 'sterilize-dry', 'self-clean', 'custom'] : ['auto', 'rapid', 'sterilize-dry', 'self-clean', 'custom']);
-    assert.equal(await page.locator('.bw-supply-bar.water').count(), id === 'bw05a' ? 0 : 1);
-    assert.equal(await page.locator('.bw-supply-bar.hepa').count(), 1);
+    assert.equal(await page.locator('.bw-supply-bars').count(), 0);
     await open('custom');
     await page.locator('.bw-mode-name').fill(`${id}专用`);
     await page.locator('.bw-mode-name').blur();
@@ -61,7 +60,8 @@ try {
     await open('auto');
     assert.ok(await page.locator('.bw-preset-step').first().isDisabled());
     await collapse();
-    await page.locator('.bw-supply-bars').click();
+    await page.getByRole('button', { name: '设备设置', exact: true }).click();
+    await page.locator('.bw-consumables-summary').click();
     assert.equal(await page.getByRole('dialog').count(), 0);
     assert.equal(await page.locator('.bw-consumable-card').count(), id === 'bw05a' ? 1 : 2);
     assert.equal(await page.locator('.bw-consumable-card.water').count(), id === 'bw05a' ? 0 : 1);
@@ -69,7 +69,6 @@ try {
     await page.getByRole('dialog').waitFor();
     await collapse();
     await back();
-    await page.getByRole('button', { name: '设备设置', exact: true }).click();
     assert.equal(await page.locator('.bw-device-info > span').innerText(), id.toUpperCase());
     assert.equal(await page.locator('.bw-summary-item.water').count(), id === 'bw05a' ? 0 : 1);
     assert.equal(await page.locator('.bw-summary-count').innerText(), id === 'bw05a' ? '1 项耗材' : '2 项耗材');
@@ -126,7 +125,8 @@ try {
   assert.match(await page.locator('[data-model=bw05p] .device-status').innerText(), /Paused/);
   await page.locator('[data-model=bw05p]').click();
   await page.locator('.bw-progress').waitFor();
-  await page.locator('.bw-supply-bars').click(); await back();
+  await page.getByRole('button', { name: '设备设置', exact: true }).click();
+  await page.locator('.bw-consumables-summary').click(); await back(); await back();
   await page.locator('.bw-progress').waitFor();
   assert.equal((await stored('bw05p')).isRunning, false);
   await page.getByRole('button', { name: '暂停或继续清洗', exact: true }).click();

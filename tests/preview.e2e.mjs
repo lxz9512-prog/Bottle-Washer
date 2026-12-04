@@ -68,7 +68,7 @@ try {
       await page.locator('[data-device-frame]').waitFor();
       await switchTo('app');
       assert.equal(new URL(page.url()).hash, `#/app${route}`);
-      assert.equal(await page.locator('.bw-consumable-card.water, .bw-summary-item.water, .bw-supply-bar.water').count() > 0, model !== 'bw05a' && ['home', 'custom-mode', 'run-control', 'consumables', 'settings'].includes(screen));
+      assert.equal(await page.locator('.bw-consumable-card.water, .bw-summary-item.water, .bw-supply-bar.water').count() > 0, model !== 'bw05a' && ['consumables', 'settings'].includes(screen));
       await switchTo('demo');
       assert.equal(new URL(page.url()).hash, `#/demo${route}`);
     }

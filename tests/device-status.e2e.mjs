@@ -41,7 +41,7 @@ try {
   await seed({ bw05a: { cycleActive: false, scheduleAt: Date.parse('2026-11-19T15:50:00Z') } });
   assert.match(await status('bw05a').innerText(), /预计完成 .*01:23/);
   assert.doesNotMatch(await status('bw05a').innerText(), /Scheduled|Standard|标准洗/);
-  const custom = [{ id: 'wash', label: 'Wash', enabled: true, duration: 19, min: 19, max: 45, step: 1, unit: 'min' }, { id: 'keep-warm', label: 'Storage', enabled: true, duration: 72, min: 10, max: 72, step: 1, unit: 'h' }];
+  const custom = [{ id: 'wash', label: 'Wash', enabled: true, duration: 19, min: 19, max: 45, step: 1, unit: 'min' }, { id: 'keep-warm', label: 'Storage', enabled: true, duration: 72, min: 1, max: 72, step: 1, unit: 'h' }];
   await seed({ bw05a: { cycleActive: false, selectedMode: 'custom', customConfig: custom, scheduleAt: Date.parse('2026-11-19T09:00:00Z') } });
   assert.equal((await status('bw05a').innerText()).trim(), '预计完成 17:19', 'uses actual custom steps and excludes storage');
   await seed({ bw05a: { cycleActive: false, selectedMode: 'self-clean', scheduleAt: Date.parse('2026-11-19T09:00:00Z') } });
