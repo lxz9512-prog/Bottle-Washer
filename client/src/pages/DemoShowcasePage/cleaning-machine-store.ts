@@ -1,3 +1,4 @@
+import { cycleMinutes, cycleSteps } from './machine-cycle';
 import type { SubModeConfig, ModeConfig } from './demo-constants';
 import { activateMachineModel, getMachineModel, MACHINE_MODELS, machineLocal, supportsMode, type MachineModelId } from './machine-models';
 import { isApp } from '../../runtime';
@@ -10,6 +11,7 @@ export interface CleaningMachineState extends MachineMaintenance, WaterSoftener 
   isRunning: boolean;
   standby: boolean;
   customConfig: SubModeConfig[] | null;
+  usageHistoryVersion: 2;
   lastUsedMode: string | null;
   lastUsedAt: number | null;
   modeConfig: ModeConfig | null;
@@ -28,6 +30,7 @@ const DEFAULT_STATE: CleaningMachineState = {
   isRunning: true,
   standby: false,
   customConfig: null,
+  usageHistoryVersion: 2,
   lastUsedMode: null,
   lastUsedAt: null,
   modeConfig: null,
@@ -40,11 +43,11 @@ const DEFAULT_STATE: CleaningMachineState = {
 
 function sanitize(state: CleaningMachineState, id: MachineModelId): CleaningMachineState {
   if ((state.selectedMode && !supportsMode(state.selectedMode, id)) || (state.modeConfig && !supportsMode(state.modeConfig.modeId, id))) {
-    state = { ...DEFAULT_STATE, ...normalizeMaintenance(state), ...normalizeWaterSoftener(state), lastUsedAt: state.lastUsedAt, cycleUsageRecorded: false, waterCycleRecorded: false };
+    state = { ...DEFAULT_STATE, ...normalizeMaintenance(state), ...normalizeWaterSoftener(state), lastUsedAt: state.lastUsedAt, lastUsedMode: state.lastUsedMode, cycleUsageRecorded: false, waterCycleRecorded: false };
   }
   if (state.lastUsedMode && !supportsMode(state.lastUsedMode, id)) state = { ...state, lastUsedMode: null };
   if (state.activeScreen === 'smart-mode' && !supportsMode('smart', id)) state = { ...state, activeScreen: 'home' };
-  if (id === 'bw05a' && state.presentation.startsWith('filter-')) state = { ...state, presentation: 'normal' };
+  if ((id === 'bw05a' || state.waterInstallation !== 'installed') && state.presentation.startsWith('filter-')) state = { ...state, presentation: 'normal' };
   if (id === 'bw05a') state = { ...state, ...DEFAULT_WATER_SOFTENER };
   return state;
 }
@@ -52,13 +55,25 @@ let states = Object.fromEntries(MACHINE_MODELS.map(({ id }) => {
   const saved = isApp ? machineLocal.get<Partial<CleaningMachineState>>('machine', {}, id) : {};
   const maintenance = machineLocal.get<Partial<MachineMaintenance>>('machine-maintenance', saved, id);
   const water = machineLocal.get<Partial<WaterSoftener>>('water-softener', saved, id);
-  const initial = sanitize({ ...DEFAULT_STATE, ...saved, ...normalizeMaintenance({ ...saved, ...maintenance }), ...normalizeWaterSoftener({ ...saved, ...water }), presentation: 'normal' }, id);
+  // Earlier versions stored launch time and even unstarted reservations.
+  // They cannot be treated as evidence that the work finished.
+  const history = saved.usageHistoryVersion === 2 ? {} : { usageHistoryVersion: 2 as const, lastUsedAt: null, lastUsedMode: null };
+  const initial = sanitize({ ...DEFAULT_STATE, ...saved, ...history, ...normalizeMaintenance({ ...saved, ...maintenance }), ...normalizeWaterSoftener({ ...saved, ...water }), presentation: 'normal' }, id);
   const state = { ...initial, ...updateMaintenance(initial, initial), ...(id === 'bw05a' ? DEFAULT_WATER_SOFTENER : updateWaterSoftener(initial, initial)) };
   if (isApp) machineLocal.set('machine', state, id);
   saveMaintenance(state, id);
   if (id !== 'bw05a') saveWater(state, id);
   return [id, state];
 })) as Record<MachineModelId, CleaningMachineState>;
+function recordCompletedWork(previous: CleaningMachineState, next: CleaningMachineState) {
+  if (!next.cycleActive || next.scheduleAt !== null || !next.selectedMode || next.elapsedSeconds <= previous.elapsedSeconds) return;
+  const seconds = cycleMinutes(cycleSteps(next.selectedMode, next.customConfig)) * 60;
+  if (seconds <= 0 || previous.elapsedSeconds >= seconds || next.elapsedSeconds < seconds) return;
+  // A delayed tick may span part or all of storage. Timestamp the boundary.
+  next.lastUsedAt = Math.round((next.runStartedAt ?? Date.now()) - (next.elapsedSeconds - seconds) * 1000);
+  next.lastUsedMode = next.selectedMode;
+}
+
 let listeners: Array<() => void> = [];
 
 function saveMaintenance(state: MachineMaintenance, id: MachineModelId) {
@@ -86,6 +101,7 @@ export const cleaningMachineStore = {
   set(partial: Partial<CleaningMachineState>, id: MachineModelId = getMachineModel().id) {
     const previous = states[id];
     const next = sanitize({ ...previous, ...partial }, id);
+    recordCompletedWork(previous, next);
     const state = { ...next, ...updateMaintenance(previous, next), ...(id === 'bw05a' ? DEFAULT_WATER_SOFTENER : updateWaterSoftener(previous, next)) };
     // Save before notifying so a failed storage write keeps the old UI state.
     if (state.waterInstallation !== previous.waterInstallation || state.waterUsed !== previous.waterUsed) saveWater(state, id);

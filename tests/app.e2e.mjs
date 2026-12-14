@@ -47,7 +47,7 @@ try {
     assert.equal(await home.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(252, 249, 247)');
     assert.equal(await home.locator('[data-model=bw05s]').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(232, 243, 255)');
     assert.equal(await home.locator('.home-tab-icon').count(), 4);
-    assert.equal(await home.locator('.home-tab[aria-current=page]').innerText(), 'Device');
+    assert.equal(await home.locator('.home-tab[aria-current=page]').innerText(), '设备');
     assert.ok((await home.locator('[data-model=bw05s] .device-image img').getAttribute('src')).includes('device-bw05s'));
     await home.locator('.home-content').evaluate(node => { node.scrollTop = node.scrollHeight; });
     assert.ok(await home.evaluate(node => {

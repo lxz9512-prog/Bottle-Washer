@@ -57,12 +57,16 @@ const DeviceList: React.FC = () => {
     const isDeviceActive = machineState.cycleActive || !!machineState.scheduleAt;
     const steps = cycleSteps(machineState.selectedMode, machineState.customConfig);
     const progress = cycleProgress(steps, machineState.elapsedSeconds);
-    const remainingLabel = progress.remaining > 0 ? `${Math.ceil(progress.remaining / 60)} min left` : '';
+    const minutesLeft = (seconds: number) => {
+      const minutes = Math.ceil(seconds / 60);
+      return copy(`${minutes} min left`, `剩余 ${minutes} 分钟`);
+    };
+    const hours = Math.ceil(progress.totalRemaining / 3600);
     const storing = progress.remaining <= 0 && !progress.complete && progress.totalRemaining > 0;
     const storageRemainingLabel = progress.totalRemaining < 3600
-      ? `${Math.ceil(progress.totalRemaining / 60)} min left`
-      : `${Math.ceil(progress.totalRemaining / 3600)} h left`;
-    const formatTime = (date: Date) => date.toLocaleString([], {
+      ? minutesLeft(progress.totalRemaining)
+      : copy(`${hours} h left`, `剩余 ${hours} 小时`);
+    const formatTime = (date: Date) => date.toLocaleString(copy('en-GB', 'zh-CN'), {
       ...(date.toDateString() === new Date().toDateString() ? {} : { month: 'short' as const, day: 'numeric' as const }),
       hour: '2-digit', minute: '2-digit', hour12: false,
     });
@@ -73,8 +77,10 @@ const DeviceList: React.FC = () => {
     const statusText = machineState.scheduleAt
       ? copy(`Finishes at ${scheduledCompletion}`, `预计完成 ${scheduledCompletion}`)
       : isDeviceActive
-        ? (progress.complete ? 'Done' : storing && machineState.isRunning ? '保管中' : machineState.isRunning ? remainingLabel : 'Paused')
-        : lastUsed ? `Last used · ${formatTime(lastUsed)}` : 'Not used yet';
+        ? progress.complete ? copy('Done', '已完成')
+          : !machineState.isRunning ? copy('Paused', '已暂停')
+          : storing ? copy('Storing', '保管中') : minutesLeft(progress.remaining)
+        : lastUsed ? copy(`Last used · ${formatTime(lastUsed)}`, `上次使用 · ${formatTime(lastUsed)}`) : copy('Not used yet', '尚未使用');
     const statusColor = isDeviceActive
       ? (machineState.isRunning || machineState.scheduleAt ? '#287dcc' : '#b56c15')
       : '#9E9E9E';
@@ -88,12 +94,12 @@ const DeviceList: React.FC = () => {
         {active?.request.operation === 'running.control' && <div className="device-control-feedback"><OperationState operation="running.control" /></div>}
         <header className="home-header">
           <h1>Clara's Family</h1>
-          <motion.button type="button" aria-label="添加设备" whileTap={{ scale: 0.95 }} className="home-add">
+          <motion.button type="button" aria-label={copy('Add device', '添加设备')} whileTap={{ scale: 0.95 }} className="home-add">
             <Plus size={20} strokeWidth={2.5} aria-hidden="true" />
           </motion.button>
         </header>
 
-        <section className="home-content" aria-label="设备列表">
+        <section className="home-content" aria-label={copy('Devices', '设备列表')}>
           {active?.request.operation === 'devices.load' ? <OperationState operation="devices.load" replace /> : <>
           <div className="home-card monitor-card">
             <div className="monitor-heading">
@@ -161,12 +167,12 @@ const DeviceList: React.FC = () => {
           </>}
         </section>
 
-        <nav className="home-tabs" aria-label="底部导航">
+        <nav className="home-tabs" aria-label={copy('Bottom navigation', '底部导航')}>
           {[
-            { id: 'home', icon: tabHome, label: 'Home' },
-            { id: 'device', icon: tabDevice, label: 'Device' },
-            { id: 'community', icon: tabCommunity, label: 'Community' },
-            { id: 'me', icon: tabMe, label: 'Me' },
+            { id: 'home', icon: tabHome, label: copy('Home', '首页') },
+            { id: 'device', icon: tabDevice, label: copy('Device', '设备') },
+            { id: 'community', icon: tabCommunity, label: copy('Community', '社区') },
+            { id: 'me', icon: tabMe, label: copy('Me', '我的') },
           ].map(tab => (
             <button type="button" key={tab.id} className="home-tab" aria-current={tab.id === 'device' ? 'page' : undefined}>
               <img className="home-tab-icon" src={tab.icon} alt="" />

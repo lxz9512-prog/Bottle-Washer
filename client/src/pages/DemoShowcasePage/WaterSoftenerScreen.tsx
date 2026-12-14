@@ -33,7 +33,7 @@ export default function WaterSoftenerScreen({ onBack }: { onBack: () => void }) 
     edit: openInstallation,
     success: () => {
       if (action.current === 'replacement') {
-        cleaningMachineStore.set({ waterUsed: 0 });
+        cleaningMachineStore.set({ waterUsed: 0, ...(water.presentation.startsWith('filter-') ? { presentation: 'normal' as const } : {}) });
         showToast(copy('Filter life reset', '滤芯使用次数已重置'));
       } else {
         cleaningMachineStore.set({ waterInstallation: draft });
@@ -49,7 +49,7 @@ export default function WaterSoftenerScreen({ onBack }: { onBack: () => void }) 
       <section className="bw-water-overview">
         <div className="bw-water-illustration"><Droplets size={48} strokeWidth={1.3} aria-hidden="true" /></div>
         {installed ? <>
-          <div className="bw-water-metrics"><div><strong>{water.waterUsed}</strong><span>{copy('Uses recorded', '已使用次数')}</span></div><div><strong>{Math.round(remaining / WATER_FILTER_LIFE * 100)}<small>%</small></strong><span>{copy('Remaining', '剩余寿命')}</span></div><div><strong>{remaining}</strong><span>{copy('Uses left', '剩余次数')}</span></div></div>
+          <div className="bw-water-metrics"><div><strong>{WATER_FILTER_LIFE - remaining}</strong><span>{copy('Uses recorded', '已使用次数')}</span></div><div><strong>{Math.round(remaining / WATER_FILTER_LIFE * 100)}<small>%</small></strong><span>{copy('Remaining', '剩余寿命')}</span></div><div><strong>{remaining}</strong><span>{copy('Uses left', '剩余次数')}</span></div></div>
           <div className="bw-life-track"><span style={{ width: `${remaining / WATER_FILTER_LIFE * 100}%` }} /></div>
           {remaining === 0 && <p className="bw-water-expired">{copy('Filter life reached. Replace the filter, then confirm below.', '滤芯使用次数已达上限，请更换新滤芯后在下方确认。')}</p>}
           <p>{copy('Softens wash water to help reduce mineral deposits.', '软化清洗用水，减少水垢沉积。')}</p>

@@ -17,7 +17,7 @@ export function useMachineClock() {
           continue;
         }
         if (state.scheduleAt && now >= state.scheduleAt) {
-          cleaningMachineStore.set({ scheduleAt: null, cycleActive: true, isRunning: true, elapsedSeconds: 0, runStartedAt: now, lastUsedAt: now }, id);
+          cleaningMachineStore.set({ scheduleAt: null, cycleActive: true, isRunning: true, elapsedSeconds: 0, runStartedAt: now }, id);
         } else if (state.cycleActive && state.isRunning) {
           const elapsedSeconds = state.elapsedSeconds + Math.max(0, (now - (state.runStartedAt ?? now)) / 1000);
           const complete = cycleProgress(cycleSteps(state.selectedMode, state.customConfig), elapsedSeconds).complete;

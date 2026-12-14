@@ -19,6 +19,7 @@ const directory = ['devices', 'home', 'custom-mode', 'smart-mode', 'run-control'
 export default function Layout() {
   const machine = useMachineClock();
   const model = getMachineModel();
+  const canPreviewFilter = machine.waterInstallation === 'installed';
   const navigate = useNavigate();
   const page = usePage();
   const { revision } = useDemo();
@@ -258,8 +259,8 @@ export default function Layout() {
                         'water',
                       ) && (
                         <>
-                          <option value="filter-soon">软水滤芯即将到期</option>
-                          <option value="filter-expired">软水滤芯已到期</option>
+                          <option value="filter-soon" disabled={!canPreviewFilter}>软水滤芯即将到期{!canPreviewFilter && '（请先设为已安装）'}</option>
+                          <option value="filter-expired" disabled={!canPreviewFilter}>软水滤芯已到期{!canPreviewFilter && '（请先设为已安装）'}</option>
                         </>
                       )}
                     </select>

@@ -1,4 +1,4 @@
-import deviceImage from '../../assets/device-bw05s.png';
+import sharedPAImage from '../../assets/device-bw05s.png'; // BW05P-0907, shared with BW05A
 import grayDeviceImage from '../../assets/device-bw05s-gray.png';
 import { demoLocal } from '../../demo/storage';
 import { entryPath } from '../../runtime';
@@ -7,8 +7,8 @@ export type MachineModelId = 'bw05s' | 'bw05p' | 'bw05a';
 const dailyModes = ['auto', 'rapid', 'sterilize-dry', 'self-clean', 'custom', 'custom-2', 'custom-3'];
 export const MACHINE_MODELS = [
   { id: 'bw05s', name: 'BW05S', image: grayDeviceImage, modes: ['smart', ...dailyModes, 'baby', 'bottles', 'food-bowl', 'delicate-wash'], consumables: ['water', 'hepa'] },
-  { id: 'bw05p', name: 'BW05P', image: deviceImage, modes: ['intensive', ...dailyModes], consumables: ['water', 'hepa'] },
-  { id: 'bw05a', name: 'BW05A', image: deviceImage, modes: dailyModes, consumables: ['hepa'] },
+  { id: 'bw05p', name: 'BW05P', image: sharedPAImage, modes: ['intensive', ...dailyModes], consumables: ['water', 'hepa'] },
+  { id: 'bw05a', name: 'BW05A', image: sharedPAImage, modes: dailyModes, consumables: ['hepa'] },
 ] as const;
 export type MachineModel = typeof MACHINE_MODELS[number];
 export function findMachineModel(id: string | undefined) { return MACHINE_MODELS.find(model => model.id === id); }

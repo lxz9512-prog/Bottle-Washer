@@ -21,7 +21,14 @@ export function normalizeWaterSoftener(value: Partial<WaterSoftener>): WaterSoft
     waterCycleRecorded: value.waterCycleRecorded === true,
   };
 }
-export const waterRemaining = (value: WaterSoftener) => WATER_FILTER_LIFE - value.waterUsed;
+// PC previews only override the display. Lifetime bookkeeping always uses waterUsed.
+export function waterRemaining(value: WaterSoftener & { presentation?: string }) {
+  if (value.waterInstallation === 'installed') {
+    if (value.presentation === 'filter-expired') return 0;
+    if (value.presentation === 'filter-soon') return 1;
+  }
+  return WATER_FILTER_LIFE - value.waterUsed;
+}
 
 interface WaterCycle extends WaterSoftener {
   cycleActive: boolean;

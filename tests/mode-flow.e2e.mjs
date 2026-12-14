@@ -216,7 +216,7 @@ try {
   assert.equal(machine.customConfig[0].enabled, true);
   assert.equal(machine.customConfig[1].enabled, false);
   assert.equal(machine.customConfig[3].duration, 12);
-  assert.ok(machine.lastUsedAt > 0);
+  assert.equal(machine.lastUsedAt, null, 'launch is not completion');
   const before = machine.elapsedSeconds;
   await openConsumables();
   await page.waitForURL(/consumables/);
@@ -324,10 +324,9 @@ try {
   await page.locator('.bw-mode-grid').first().waitFor();
   await page.getByRole('button', { name: '返回', exact: true }).click();
   await page.locator('[data-model=bw05s]').waitFor();
-  assert.match(await page.locator('[data-model=bw05s] .device-status').innerText(), /Last used/);
-  assert.match(await page.locator('[data-model=bw05s] .device-status').innerText(), /Last used · \d{2}:\d{2}$/);
-  assert.doesNotMatch(await page.locator('[data-model=bw05s] .device-status').innerText(), /Standby/);
+  assert.equal((await page.locator('[data-model=bw05s] .device-status').innerText()).trim(), '尚未使用');
   const todayLastUsed = (await stored()).lastUsedAt;
+  assert.equal(todayLastUsed, null, 'interrupted work leaves no history');
   await page.evaluate(() => {
     const key = 'BW05S_app_v1:machine';
     const state = JSON.parse(localStorage.getItem(key));
@@ -335,7 +334,7 @@ try {
     localStorage.setItem(key, JSON.stringify({ ...state, lastUsedAt: yesterday.getTime() }));
   });
   await page.reload();
-  assert.doesNotMatch(await page.locator('[data-model=bw05s] .device-status').innerText(), /Last used · \d{2}:\d{2}$/, 'previous days keep the date');
+  assert.match(await page.locator('[data-model=bw05s] .device-status').innerText(), /上次使用 · .+月.+日.*\d{2}:\d{2}$/, 'previous days keep the date');
   await page.evaluate(lastUsedAt => {
     const key = 'BW05S_app_v1:machine';
     localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), lastUsedAt }));

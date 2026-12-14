@@ -80,6 +80,7 @@ function loadStore(isApp, disk = new Map()) {
   `);
   globalThis.__maintenanceDisk = disk;
   const source = load('../client/src/pages/DemoShowcasePage/cleaning-machine-store.ts')
+    .replace('./machine-cycle', cycleUrl)
     .replace('./machine-models', modelUrl)
     .replace('../../runtime', asUrl(`export const isApp=${isApp};`))
     .replace('./machine-maintenance', maintenanceUrl)
@@ -152,4 +153,55 @@ test('reload settles a completed filter use once and persists the settlement', a
   store = await loadStore(true, disk);
   assert.equal(store.get().waterUsed, 25);
   assert.equal(disk.get('bw05s:water-softener').waterUsed, 25);
+});
+
+test('completion history ignores a reservation and a stopped run, records the exact work boundary once per model', async () => {
+  const disk = new Map();
+  let store = await loadStore(true, disk);
+  const start = 1800000000000;
+  store.set({ selectedMode: 'auto', scheduleAt: start });
+  assert.equal(store.get().lastUsedMode, null);
+  store.set({ scheduleAt: null, cycleActive: true, elapsedSeconds: 20, runStartedAt: start + 20000 });
+  store.set({ cycleActive: false, elapsedSeconds: 0 });
+  assert.equal(store.get().lastUsedAt, null);
+  store.set({ cycleActive: true, runStartedAt: start });
+  store.set({ elapsedSeconds: 94 * 60, runStartedAt: start + 94 * 60000 });
+  const end = start + 93 * 60000;
+  assert.equal(store.get().lastUsedAt, end);
+  assert.equal(store.get().lastUsedMode, 'auto');
+  assert.equal(store.get('bw05a').lastUsedAt, null);
+  store = await loadStore(true, disk);
+  store.set({ elapsedSeconds: 96 * 60, runStartedAt: start + 96 * 60000 });
+  store.set({ cycleActive: false, elapsedSeconds: 0, selectedMode: 'rapid', scheduleAt: end + 300000 });
+  store.set({ scheduleAt: null, selectedMode: null });
+  assert.equal(store.get().lastUsedAt, end);
+  assert.equal(store.get().lastUsedMode, 'auto');
+  store.set({ cycleActive: true, selectedMode: 'self-clean', elapsedSeconds: 0 });
+  store.set({ elapsedSeconds: 1800, runStartedAt: end + 3600000 });
+  assert.equal(store.get().lastUsedMode, 'self-clean');
+  assert.equal(store.get().lastUsedAt, end + 3600000);
+});
+
+test('an old launch record is not a completed wash, and usage counters are preserved', async () => {
+  const disk = new Map([['bw05s:machine', { lastUsedAt: 123, lastUsedMode: 'rapid', completedWorkCount: 12 }]]);
+  const store = await loadStore(true, disk);
+  assert.equal(store.get().lastUsedAt, null);
+  assert.equal(store.get().lastUsedMode, null);
+  assert.equal(store.get().completedWorkCount, 12);
+});
+
+test('filter previews require installation and clear on removal without altering usage', async () => {
+  const store = await loadStore(false);
+  store.set({ presentation: 'filter-expired' });
+  assert.equal(store.get().presentation, 'normal');
+  const { waterRemaining } = await import(waterUrl);
+  store.set({ waterInstallation: 'installed', presentation: 'filter-soon' });
+  assert.equal(waterRemaining(store.get()), 1);
+  store.set({ presentation: 'filter-expired' });
+  assert.equal(waterRemaining(store.get()), 0);
+  assert.equal(store.get().waterUsed, 24);
+  store.set({ waterInstallation: 'not-installed' });
+  assert.equal(store.get().presentation, 'normal');
+  store.set({ waterInstallation: 'installed' });
+  assert.equal(waterRemaining(store.get()), 36);
 });

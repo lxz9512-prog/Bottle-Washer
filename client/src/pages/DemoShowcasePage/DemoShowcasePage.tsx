@@ -1,4 +1,5 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { cycleMinutes, cycleSteps } from './machine-cycle';
 import { type ModeConfig, type SubModeConfig } from './demo-constants';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { entryPath, isApp } from '../../runtime';
@@ -32,7 +33,6 @@ export default function DemoShowcasePage() {
   const requestedScreen = requested === 'smart-mode' && !supportsMode('smart') ? 'home' : requested === 'water-softener' && !(getMachineModel().consumables as readonly string[]).includes('water') ? 'consumables' : requested;
   const controlScreen = selectedMode === 'smart' ? 'smart-mode' : 'run-control';
   const activeScreen = (machine.cycleActive || machine.scheduleAt) && ['home', 'device-control', 'custom-mode'].includes(requestedScreen) ? controlScreen : requestedScreen;
-  const consumablesFrom = useRef('home');
   const { active } = useDemo();
   const setScreen = (screen: string) => {
     cleaningMachineStore.set({ activeScreen: screen });
@@ -43,7 +43,6 @@ export default function DemoShowcasePage() {
     else setScreen(screen);
   };
   const openScreen = (screen: string) => {
-    if (screen === 'consumables') consumablesFrom.current = activeScreen;
     cleaningMachineStore.set({ activeScreen: screen });
     navigate(machinePath(screen), { state: { fromScreen: activeScreen } });
   };
@@ -58,9 +57,9 @@ export default function DemoShowcasePage() {
     return () => window.removeEventListener('bw05s:navigate', change);
   }, []);
   const commitStart = (config: ModeConfig, delay?: number) => {
-    if (!supportsMode(config.modeId)) return;
+    if (!supportsMode(config.modeId) || cycleMinutes(cycleSteps(config.modeId, config.customSteps ?? null)) <= 0) return;
     cleaningMachineStore.set({ selectedMode: config.modeId, modeConfig: config, customConfig: config.customSteps ?? null,
-      lastUsedMode: config.modeId, lastUsedAt: delay ? machine.lastUsedAt : Date.now(), isRunning: !delay, standby: false, cycleActive: !delay,
+      isRunning: !delay, standby: false, cycleActive: !delay,
       scheduleAt: delay ? Date.now() + delay * 60000 : null, elapsedSeconds: 0, runStartedAt: delay ? null : Date.now(),
       activeScreen: config.modeId === 'smart' ? 'smart-mode' : 'run-control' });
     navigate(machinePath(config.modeId === 'smart' ? 'smart-mode' : 'run-control'), { replace: true });
@@ -90,10 +89,10 @@ export default function DemoShowcasePage() {
     case 'smart-mode': screen = <SmartModeScreen {...runningProps} />; break;
     case 'run-control': screen = <RunControlScreen {...runningProps} selectedMode={selectedMode} />; break;
     case 'settings': screen = <SettingsScreen onBack={() => returnTo(machine.scheduleAt || machine.cycleActive ? controlScreen : 'home')} onBabyItems={() => openScreen('baby-items')} onDeviceInfo={() => openScreen('device-info')} onOtherSettings={() => openScreen('other-settings')} onConsumables={() => openScreen('consumables')} />; break;
-    case 'consumables': screen = <ConsumablesScreen onBack={() => returnTo(location.state?.fromScreen ?? consumablesFrom.current)} onWaterSoftener={() => openScreen('water-softener')} />; break;
+    case 'consumables': screen = <ConsumablesScreen onBack={() => returnTo(location.state?.fromScreen ?? 'settings')} onWaterSoftener={() => openScreen('water-softener')} />; break;
     case 'water-softener': screen = <WaterSoftenerScreen onBack={() => {
       if (location.state?.fromScreen === 'consumables') navigate(-1);
-      else navigate(machinePath('consumables'), { state: { fromScreen: 'settings' } });
+      else navigate(machinePath('consumables'), { replace: true });
     }} />; break;
     case 'other-settings': screen = <OtherSettingsScreen onBack={() => returnTo('settings')} />; break;
     case 'device-info': screen = <DeviceInfoScreen onBack={() => returnTo('settings')} />; break;

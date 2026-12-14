@@ -24,3 +24,8 @@ test('browser chrome follows its visible viewport, while pinch zoom does not rel
   assert.deepEqual(resolveMobileViewport(viewport({ standalone: false, visualHeight: 780 })), { height: 780, top: 0, reservedTop: 0 });
   assert.deepEqual(resolveMobileViewport(viewport({ visualHeight: 456, visualTop: 100, scale: 2 })), { height: 912, top: 0, reservedTop: 0 });
 });
+
+test('iPhone Air standalone with a system-reserved 68 px status bar and zero reported top inset', () => {
+  assert.deepEqual(resolveMobileViewport(viewport({ layoutHeight: 844, visualHeight: 844, nativeSafeTop: 0 })),
+    { height: 844, top: 0, reservedTop: 0 });
+});

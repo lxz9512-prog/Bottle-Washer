@@ -36,7 +36,10 @@ export default function RunControlScreen({ suspended = false, isRunning, selecte
   const remainingLabel = progress.remaining > 0 ? t('min.left', { min: Math.ceil(progress.remaining / 60) }) : copy(`${Math.ceil(progress.totalRemaining / 60)} min of storage left`, `保管剩余 ${Math.ceil(progress.totalRemaining / 60)} 分钟`);
   const labels: Record<string, string> = { wash: t('step.wash'), sterilize: t('step.steam'), dry: t('step.dry'), 'keep-warm': t('step.keep.warm') };
   const modeLabels: Record<string, string> = { smart: t('mode.smart'), auto: t('mode.standard'), rapid: t('mode.rapid'), 'self-clean': t('mode.self.clean'), baby: t('mode.breast.pump'), bottles: t('mode.teethers'), 'food-bowl': t('mode.baby.dish'), 'delicate-wash': t('mode.adaptive.material'), custom: t('mode.custom') };
-  const modeLabel = modeConfig?.modeLabel ?? modeLabels[selectedMode ?? 'smart'] ?? t('mode.smart');
+  const modeLabel = isCustomMode(selectedMode) ? modeConfig?.modeLabel ?? t('mode.custom')
+    : selectedMode === 'intensive' ? copy('Intensive Wash', '强力洗')
+    : selectedMode === 'sterilize-dry' ? copy('Sterilize & Dry', '消毒&烘干')
+    : modeLabels[selectedMode ?? 'smart'] ?? t('mode.smart');
   const locked = Object.fromEntries(Object.entries(lockedCycleSteps(steps, machine.elapsedSeconds)).map(([id, status]) => [id, status === 'completed' ? t('step.done') : status === 'off' ? t('off') : t('status.in.progress')]));
   const custom = isCustomMode(selectedMode);
   const editableSteps = draft?.filter(step => custom || cycleSteps(selectedMode, null).find(item => item.id === step.id)?.enabled);
@@ -65,7 +68,7 @@ export default function RunControlScreen({ suspended = false, isRunning, selecte
     </div>
     <div className="bw-dock" inert={showStop || showSchedule || !!draft || unavailable}>
       <button className={`bw-icon ${machine.scheduleAt ? 'is-scheduled' : ''}`} aria-label={machine.scheduleAt ? copy('Manage schedule', '管理预约') : t('stop')} title={machine.scheduleAt ? copy('Manage schedule', '管理预约') : t('stop')} onClick={() => machine.scheduleAt ? setShowSchedule(true) : setShowStop(true)}>{machine.scheduleAt ? <Clock3 size={19} /> : <Square size={13} fill="currentColor" />}</button>
-      <button className="bw-primary" data-connector="action" aria-label={machine.scheduleAt ? copy('Cancel Schedule', '取消预约') : '暂停或继续清洗'} onClick={machine.scheduleAt ? removeSchedule : progress.complete ? onStop : onTogglePause}>
+      <button className="bw-primary" data-connector="action" aria-label={machine.scheduleAt ? copy('Cancel Schedule', '取消预约') : copy('Pause or resume cleaning', '暂停或继续清洗')} onClick={machine.scheduleAt ? removeSchedule : progress.complete ? onStop : onTogglePause}>
         {!machine.scheduleAt && (isRunning && !progress.complete ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />)}
         {machine.scheduleAt ? copy('Cancel Schedule', '取消预约') : progress.complete ? copy('Done', '完成') : isRunning ? t('pause') : t('continue')}
       </button>

@@ -73,7 +73,7 @@ try {
         await page.locator('.bw-progress').waitFor();
         assert.equal(await page.locator('.bw-run-title').innerText(), '强力洗');
         await page.getByRole('button', { name: '暂停或继续清洗', exact: true }).click();
-        await page.getByRole('button', { name: '编辑', exact: true }).click();
+        await page.locator('[data-device-screen]').getByRole('button', { name: '编辑', exact: true }).click();
         assert.equal(await page.getByRole('dialog').getByRole('checkbox').first().isDisabled(), true);
       }
       assert.deepEqual(errors, []);

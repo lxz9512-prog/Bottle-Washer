@@ -17,21 +17,22 @@ html[data-experience=app][data-app-display=standalone] body { position: fixed; i
 .mobile-app [data-mobile-safe-area=device] .bw-scroll { padding-left: calc(18px + var(--app-safe-left)); padding-right: calc(18px + var(--app-safe-right)); padding-bottom: calc(14px + var(--app-safe-bottom)); }
 .mobile-app [data-mobile-safe-area=device] .bw-dock { padding-left: calc(22px + var(--app-safe-left)); padding-right: calc(22px + var(--app-safe-right)); padding-bottom: calc(16px + var(--app-safe-bottom)); }
 .mobile-app [data-mobile-safe-area=device] .bw-device > .bw-overlay { inset: 0; }
-.mobile-app [data-mobile-safe-area=device] .bw-feedback-banner:not(.bw-cleaning-reminder) { top: calc(60px + var(--app-safe-top)); }
+.mobile-app [data-mobile-safe-area=device] .bw-feedback-banner:not(.bw-cleaning-reminder) { top: calc(60px + var(--app-safe-top)); left: calc(18px + var(--app-safe-left)); right: calc(18px + var(--app-safe-right)); }
 .mobile-app [data-mobile-safe-area=device] .bw-cleaning-reminder { margin-left: calc(18px + var(--app-safe-left)); margin-right: calc(18px + var(--app-safe-right)); }
 .mobile-app [data-mobile-safe-area=device] .bw-device > [role=status]:not(.bw-feedback-banner) { top: calc(56px + var(--app-safe-top)); }
-.mobile-app .device-home .home-tabs { bottom: 26px; left: calc(16px + var(--app-safe-left)); right: calc(16px + var(--app-safe-right)); }
+/* The device list is already padded on all four sides. Its absolute tab bar
+   is positioned from the padding edge, so it must clear the home indicator. */
+.mobile-app .device-home .home-tabs { bottom: max(12px, var(--app-safe-bottom)); left: calc(16px + var(--app-safe-left)); right: calc(16px + var(--app-safe-right)); }
 .mobile-app .app-page-body { padding-bottom: 0 !important; }
-.mobile-app .bw-dock { padding-bottom: 16px; }
-.mobile-app .bw-device .bw-sheet { padding: 0; max-height: calc(100% - 48px); }
-.mobile-app .bw-sheet-footer { padding-bottom: 20px; }
+/* Keep the entering button above the home indicator throughout its animation. */
+.mobile-app .bw-dock { --bw-enter-y: 12px; padding-bottom: 16px; }
 .mobile-app .bw-sheet-heading { margin-bottom: 4px; }
 .mobile-app input, .mobile-app textarea, .mobile-app select { font-size: 16px; }
 .mobile-app button { touch-action: manipulation; cursor: pointer; }
 .mobile-app .device-content [data-screen-overlay] { top: 0; }
 .mobile-app .bw-device > .bw-overlay { top: calc(-1 * var(--app-safe-top)); right: calc(-1 * var(--app-safe-right)); bottom: calc(-1 * var(--app-safe-bottom)); left: calc(-1 * var(--app-safe-left)); }
 .mobile-app .bw-sheet { border-left: var(--app-safe-left) solid transparent; border-right: var(--app-safe-right) solid transparent; }
-.mobile-app .bw-device .bw-sheet { max-height: calc(100% - var(--app-safe-top) - 48px); }
+.mobile-app .bw-device .bw-sheet { padding: 0; max-height: calc(100% - var(--app-safe-top) - 48px); }
 .mobile-app .bw-sheet-footer { padding-bottom: calc(20px + var(--app-safe-bottom)); }
 .mobile-app .bw-sheet:not(:has(.bw-sheet-footer)) .bw-sheet-content { padding-bottom: calc(22px + var(--app-safe-bottom)); }
 .mobile-app .device-tab-bar { bottom: 12px; }

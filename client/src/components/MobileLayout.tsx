@@ -47,6 +47,9 @@ export default function MobileLayout() {
       frame = requestAnimationFrame(update);
     };
     update();
+    // WebKit can publish the CSS safe area after the viewport resize.
+    const insets = new ResizeObserver(scheduleUpdate);
+    if (safeAreaProbe.current) insets.observe(safeAreaProbe.current);
     viewport?.addEventListener('resize', scheduleUpdate);
     viewport?.addEventListener('scroll', scheduleUpdate);
     displayMode.addEventListener('change', scheduleUpdate);
@@ -54,6 +57,7 @@ export default function MobileLayout() {
     for (const event of ['focusin', 'focusout', 'visibilitychange']) document.addEventListener(event, scheduleUpdate);
     return () => {
       cancelAnimationFrame(frame);
+      insets.disconnect();
       viewport?.removeEventListener('resize', scheduleUpdate);
       viewport?.removeEventListener('scroll', scheduleUpdate);
       displayMode.removeEventListener('change', scheduleUpdate);

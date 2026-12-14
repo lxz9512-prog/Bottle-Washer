@@ -24,14 +24,14 @@ try {
   };
   const status = id => page.locator(`[data-model=${id}] .device-status`);
   await seed({ bw05s: {}, bw05p: { isRunning: false, runStartedAt: null }, bw05a: { cycleActive: false, scheduleAt: Date.parse('2026-11-19T09:00:00Z') } });
-  assert.equal((await status('bw05s').innerText()).trim(), '93 min left');
+  assert.equal((await status('bw05s').innerText()).trim(), '剩余 93 分钟');
   assert.equal(await status('bw05s').locator('.device-mode').count(), 0, 'running cards have no mode name');
   assert.doesNotMatch(await status('bw05s').innerText(), /In Progress/);
-  assert.match(await status('bw05p').innerText(), /Paused/);
+  assert.match(await status('bw05p').innerText(), /已暂停/);
   assert.equal((await status('bw05a').innerText()).trim(), '预计完成 18:33', 'scheduled completion is start plus 93 minutes, without 72h storage');
   assert.equal(await status('bw05a').locator('.device-mode').count(), 0, 'scheduled cards have no mode name');
   await page.clock.runFor(61000);
-  assert.match(await status('bw05s').innerText(), /92 min left/);
+  assert.match(await status('bw05s').innerText(), /剩余 92 分钟/);
   await mkdir('tests/artifacts/device-status', { recursive: true });
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -48,14 +48,14 @@ try {
   assert.equal((await status('bw05a').innerText()).trim(), '预计完成 17:30', 'machine clean includes its fixed 20+10 minutes');
   await seed({ bw05s: { elapsedSeconds: 93 * 60 + 60 } });
   assert.match(await status('bw05s').innerText(), /保管中/);
-  assert.match(await status('bw05s').innerText(), /72 h left/);
+  assert.match(await status('bw05s').innerText(), /剩余 72 小时/);
   assert.doesNotMatch(await status('bw05s').innerText(), /标准洗/);
   await seed({ bw05s: { elapsedSeconds: (93 + 72 * 60 - 59) * 60 } });
   assert.match(await status('bw05s').innerText(), /保管中/);
-  assert.match(await status('bw05s').innerText(), /59 min left/);
+  assert.match(await status('bw05s').innerText(), /剩余 59 分钟/);
   assert.doesNotMatch(await status('bw05s').innerText(), /标准洗/);
   await seed({ bw05s: { elapsedSeconds: (93 + 72 * 60) * 60, isRunning: false, runStartedAt: null } });
-  assert.match(await status('bw05s').innerText(), /Done/);
+  assert.match(await status('bw05s').innerText(), /已完成/);
   assert.doesNotMatch(await status('bw05s').innerText(), /0 min/);
 
   const pc = await browser.newPage({ viewport: { width: 1512, height: 1100 }, timezoneId: 'Asia/Shanghai' });

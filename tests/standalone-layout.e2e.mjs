@@ -81,5 +81,32 @@ try {
     }
     assert.deepEqual(errors, []); await context.close();
   }
+  // USB measurement on iPhone Air, iOS 26.3. The system already consumes
+  // the top 68 CSS px and WebKit exposes a zero top safe area.
+  const air = await browser.newPage({ viewport: { width: 420, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+  await air.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { get: () => true });
+    Object.defineProperty(screen, 'height', { get: () => 912 });
+  });
+  await air.goto(base + '#/app');
+  await air.locator('.home-tabs').waitFor();
+  await air.evaluate(() => {
+    document.documentElement.style.setProperty('--app-native-safe-top', '0px');
+    document.documentElement.style.setProperty('--app-native-safe-bottom', '34px');
+  });
+  const bottom = selector => air.locator(selector).evaluate(node => node.getBoundingClientRect().bottom);
+  assert.ok(await bottom('.home-tabs') <= 810);
+  await air.getByRole('button', { name: '打开 BW05P' }).click();
+  assert.equal(await bottom('.bw-scroll'), 844);
+  assert.equal(await bottom('.bw-header button:first-child'), 52);
+  await air.getByRole('button', { name: '标准洗' }).click();
+  await air.waitForFunction(() => document.querySelector('.bw-sheet')?.getBoundingClientRect().bottom === 844);
+  assert.ok(await bottom('.bw-sheet-footer .bw-primary') <= 810);
+  await air.getByRole('button', { name: '开始清洗' }).click();
+  await air.locator('.bw-dock').waitFor();
+  assert.ok(await bottom('.bw-dock .bw-primary') <= 810, 'even the entering dock must clear the gesture area');
+  await air.locator('.bw-dock').evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
+  assert.equal(await bottom('.bw-dock .bw-primary'), 794);
+  await air.close();
   console.log('PASS: installed-mode short/offset viewport, already-reserved status bar, edge-to-edge mode page, reachable last card, bottom sheet safe controls, keyboard restore and rotation (simulated iOS geometry).');
 } finally { await browser.close(); }
