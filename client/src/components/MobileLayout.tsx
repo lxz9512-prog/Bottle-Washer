@@ -34,12 +34,19 @@ export default function MobileLayout() {
     const update = () => {
       const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
       const standalone = displayMode.matches || iosStandalone;
+      const display = standalone ? 'standalone' : 'browser';
+      if (root.dataset.appDisplay !== display) root.dataset.appDisplay = display;
+      // During launch innerHeight can still exclude the status bar for one
+      // layout pass. Read the full document before deciding to use contain.
+      const layoutHeight = iosStandalone
+        ? Math.max(window.innerHeight, Math.round(root.getBoundingClientRect().height))
+        : window.innerHeight;
       const insets = safeAreaProbe.current?.getBoundingClientRect();
       const editing = document.activeElement instanceof HTMLElement && (
         document.activeElement.isContentEditable || document.activeElement.matches('textarea, input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=submit])')
       );
       const geometry = resolveMobileViewport({
-        layoutHeight: window.innerHeight, layoutWidth: window.innerWidth,
+        layoutHeight, layoutWidth: window.innerWidth,
         visualHeight: viewport?.height ?? window.innerHeight, visualTop: viewport?.offsetTop ?? 0,
         scale: viewport?.scale ?? 1, standalone, editing,
         screenHeight: window.screen.height, screenWidth: window.screen.width,
@@ -58,7 +65,6 @@ export default function MobileLayout() {
         meta.content = originalViewport.replace('viewport-fit=cover', 'viewport-fit=contain');
       }
       if (contained && !editing && viewport?.scale === 1 && window.scrollY !== 0) window.scrollTo(0, 0);
-      root.dataset.appDisplay = standalone ? 'standalone' : 'browser';
       root.style.setProperty('--app-height', `${geometry.height}px`);
       root.style.setProperty('--app-top', `${geometry.top}px`);
       root.style.setProperty('--app-reserved-top', `${reservedTop}px`);

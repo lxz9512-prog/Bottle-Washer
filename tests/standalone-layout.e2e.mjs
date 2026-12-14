@@ -81,8 +81,36 @@ try {
     }
     assert.deepEqual(errors, []); await context.close();
   }
-  // iPhone Air on iOS 26.3: cover reports 68/34 while clipping the
-  // web view at y=844. Contain moves the view down and clears both insets.
+  // iOS can report a short innerHeight before the 100lvh document settles.
+  // Keep cover so the gradient and sheet dimmer reach the physical top.
+  const full = await browser.newPage({ viewport: { width: 420, height: 912 }, isMobile: true, hasTouch: true });
+  await full.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { get: () => true });
+    Object.defineProperty(window, 'innerHeight', { get: () => 844 });
+    Object.defineProperty(visualViewport, 'height', { get: () => 844 });
+  });
+  await full.goto(base + '#/app/cleaning-machine/models/bw05p/home');
+  await full.locator('.bw-header').waitFor();
+  await full.evaluate(() => {
+    document.documentElement.style.setProperty('--app-native-safe-top', '68px');
+    document.documentElement.style.setProperty('--app-native-safe-bottom', '34px');
+    window.dispatchEvent(new Event('pageshow'));
+  });
+  await full.waitForFunction(() => document.querySelector('.bw-header button').getBoundingClientRect().top === 76);
+  const fullFit = full.locator('meta[name=viewport]');
+  assert.match(await fullFit.getAttribute('content'), /viewport-fit=cover/);
+  assert.equal(await full.locator('.mobile-app').evaluate(node => node.getBoundingClientRect().bottom), 912);
+  await full.locator('[data-mode=auto] .bw-mode-open').click();
+  await full.waitForFunction(() => document.querySelector('.bw-sheet')?.getBoundingClientRect().bottom === 912);
+  assert.equal(await full.locator('.bw-backdrop').evaluate(node => node.getBoundingClientRect().top), 0);
+  await full.getByRole('button', { name: '开始清洗' }).click();
+  await full.locator('.bw-progress').waitFor();
+  assert.match(await fullFit.getAttribute('content'), /viewport-fit=cover/);
+  assert.equal(await full.locator('.bw-header button').first().evaluate(node => node.getBoundingClientRect().top), 76);
+  assert.ok(await full.locator('.bw-dock .bw-primary').evaluate(node => node.getBoundingClientRect().bottom <= 878));
+  await full.close();
+
+  // When even the large viewport stops at y=844, contain remains the fallback.
   const air = await browser.newPage({ viewport: { width: 420, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
   await air.addInitScript(() => {
     Object.defineProperty(navigator, 'standalone', { get: () => true });
