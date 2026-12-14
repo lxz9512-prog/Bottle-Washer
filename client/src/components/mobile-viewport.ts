@@ -19,7 +19,8 @@ export function resolveMobileViewport(viewport: MobileViewport) {
   const useVisual = !zoomed && (!viewport.standalone || keyboard);
   const height = useVisual ? visualHeight : viewport.layoutHeight;
   const top = useVisual ? Math.max(0, Math.min(viewport.visualTop, viewport.layoutHeight - height)) : 0;
-  // Some installed iOS shells already reserve the status bar but still report its CSS inset.
+  // A one-inset height difference identifies a short shell, but does not
+  // prove the OS placed its origin below the status bar (iOS 26.3).
   const statusBarReserved = viewport.standalone && viewport.nativeSafeTop > 0
     && Math.abs(viewport.screenWidth - viewport.layoutWidth) < 2
     && Math.abs(viewport.screenHeight - viewport.layoutHeight - viewport.nativeSafeTop) < 2;

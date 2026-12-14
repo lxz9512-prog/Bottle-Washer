@@ -21,10 +21,20 @@ export default function MobileLayout() {
     const viewport = window.visualViewport;
     const displayMode = window.matchMedia('(display-mode: standalone)');
     const root = document.documentElement;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name=viewport]');
+    const originalViewport = meta?.content;
+    let contained = false;
+    const restoreViewport = () => {
+      if (contained && meta && originalViewport) meta.content = originalViewport;
+      contained = false;
+      root.style.removeProperty('--app-contained-bottom');
+    };
     let frame = 0;
     let reservedTop = 0;
     const update = () => {
-      const standalone = displayMode.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      const standalone = displayMode.matches || iosStandalone;
+      const insets = safeAreaProbe.current?.getBoundingClientRect();
       const editing = document.activeElement instanceof HTMLElement && (
         document.activeElement.isContentEditable || document.activeElement.matches('textarea, input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=submit])')
       );
@@ -33,10 +43,21 @@ export default function MobileLayout() {
         visualHeight: viewport?.height ?? window.innerHeight, visualTop: viewport?.offsetTop ?? 0,
         scale: viewport?.scale ?? 1, standalone, editing,
         screenHeight: window.screen.height, screenWidth: window.screen.width,
-        nativeSafeTop: safeAreaProbe.current?.getBoundingClientRect().height ?? 0,
+        nativeSafeTop: insets?.height ?? 0,
         previousReservedTop: reservedTop,
       });
       reservedTop = geometry.reservedTop;
+      // iOS can clip a cover viewport to the height below the status bar
+      // while still painting it at screen y=0. Let WebKit move the viewport
+      // itself. Contain clears both env() insets, so retain the gesture inset.
+      if (!iosStandalone || window.innerWidth >= window.innerHeight && !editing) {
+        if (contained) restoreViewport();
+      } else if (!contained && !editing && reservedTop > 0 && meta && originalViewport?.includes('viewport-fit=cover')) {
+        root.style.setProperty('--app-contained-bottom', `${insets?.width ?? 0}px`);
+        contained = true;
+        meta.content = originalViewport.replace('viewport-fit=cover', 'viewport-fit=contain');
+      }
+      if (contained && !editing && viewport?.scale === 1 && window.scrollY !== 0) window.scrollTo(0, 0);
       root.dataset.appDisplay = standalone ? 'standalone' : 'browser';
       root.style.setProperty('--app-height', `${geometry.height}px`);
       root.style.setProperty('--app-top', `${geometry.top}px`);
@@ -48,8 +69,8 @@ export default function MobileLayout() {
     };
     update();
     // WebKit can publish the CSS safe area after the viewport resize.
-    const insets = new ResizeObserver(scheduleUpdate);
-    if (safeAreaProbe.current) insets.observe(safeAreaProbe.current);
+    const observer = new ResizeObserver(scheduleUpdate);
+    if (safeAreaProbe.current) observer.observe(safeAreaProbe.current);
     viewport?.addEventListener('resize', scheduleUpdate);
     viewport?.addEventListener('scroll', scheduleUpdate);
     displayMode.addEventListener('change', scheduleUpdate);
@@ -57,7 +78,8 @@ export default function MobileLayout() {
     for (const event of ['focusin', 'focusout', 'visibilitychange']) document.addEventListener(event, scheduleUpdate);
     return () => {
       cancelAnimationFrame(frame);
-      insets.disconnect();
+      observer.disconnect();
+      restoreViewport();
       viewport?.removeEventListener('resize', scheduleUpdate);
       viewport?.removeEventListener('scroll', scheduleUpdate);
       displayMode.removeEventListener('change', scheduleUpdate);

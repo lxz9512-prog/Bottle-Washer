@@ -81,21 +81,33 @@ try {
     }
     assert.deepEqual(errors, []); await context.close();
   }
-  // USB measurement on iPhone Air, iOS 26.3. The system already consumes
-  // the top 68 CSS px and WebKit exposes a zero top safe area.
+  // iPhone Air on iOS 26.3: cover reports 68/34 while clipping the
+  // web view at y=844. Contain moves the view down and clears both insets.
   const air = await browser.newPage({ viewport: { width: 420, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
   await air.addInitScript(() => {
     Object.defineProperty(navigator, 'standalone', { get: () => true });
+    Object.defineProperty(screen, 'width', { get: () => 420 });
     Object.defineProperty(screen, 'height', { get: () => 912 });
   });
   await air.goto(base + '#/app');
   await air.locator('.home-tabs').waitFor();
+  const fit = air.locator('meta[name=viewport]');
+  assert.match(await fit.getAttribute('content'), /viewport-fit=cover/);
   await air.evaluate(() => {
-    document.documentElement.style.setProperty('--app-native-safe-top', '0px');
+    document.documentElement.style.setProperty('--app-native-safe-top', '68px');
     document.documentElement.style.setProperty('--app-native-safe-bottom', '34px');
   });
+  await air.waitForFunction(() => document.querySelector('meta[name=viewport]').content.includes('viewport-fit=contain'));
+  await air.evaluate(() => {
+    document.documentElement.style.setProperty('--app-native-safe-top', '0px');
+    document.documentElement.style.setProperty('--app-native-safe-bottom', '0px');
+    window.dispatchEvent(new Event('pageshow'));
+  });
+  await air.waitForFunction(() => document.documentElement.style.getPropertyValue('--app-reserved-top') === '0px');
   const bottom = selector => air.locator(selector).evaluate(node => node.getBoundingClientRect().bottom);
-  assert.ok(await bottom('.home-tabs') <= 810);
+  assert.equal(await bottom('.home-tabs'), 810, 'preserve the gesture inset after contain clears env()');
+  assert.ok(await bottom('[data-model=bw05a]') < await air.locator('.home-tabs').evaluate(node => node.getBoundingClientRect().top));
+  assert.match(await fit.getAttribute('content'), /viewport-fit=contain/);
   await air.getByRole('button', { name: '打开 BW05P' }).click();
   assert.equal(await bottom('.bw-scroll'), 844);
   assert.equal(await bottom('.bw-header button:first-child'), 52);
@@ -107,6 +119,9 @@ try {
   assert.ok(await bottom('.bw-dock .bw-primary') <= 810, 'even the entering dock must clear the gesture area');
   await air.locator('.bw-dock').evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
   assert.equal(await bottom('.bw-dock .bw-primary'), 794);
+  await air.setViewportSize({ width: 912, height: 420 });
+  await air.waitForFunction(() => document.querySelector('meta[name=viewport]').content.includes('viewport-fit=cover'));
+  assert.equal(await air.evaluate(() => document.documentElement.style.getPropertyValue('--app-contained-bottom')), '');
   await air.close();
   console.log('PASS: installed-mode short/offset viewport, already-reserved status bar, edge-to-edge mode page, reachable last card, bottom sheet safe controls, keyboard restore and rotation (simulated iOS geometry).');
 } finally { await browser.close(); }
