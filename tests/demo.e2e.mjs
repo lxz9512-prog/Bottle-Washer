@@ -21,14 +21,11 @@ try {
   assert.equal(await page.getByRole('button', { name: '切换深色模式', exact: true }).count(), 0);
   assert.equal(await page.locator('.global-panel .preview-controls').count(), 1);
   assert.equal(await page.locator('.workspace-header').count(), 0);
-  await page.getByRole('switch', { name: '显示手机边框' }).uncheck();
-  assert.equal(await page.locator('[data-device-chrome]:visible').count(), 0);
+  await page.evaluate(() => localStorage.setItem('BW05S_demo_v1:show-phone-frame', 'false'));
   await page.reload();
   await page.locator('[data-device-screen]').waitFor();
-  assert.equal(await page.locator('.global-panel').count(), 1);
   await openGlobalTools(page);
-  assert.equal(await page.getByRole('switch', { name: '显示手机边框' }).isChecked(), false);
-  await page.getByRole('switch', { name: '显示手机边框' }).check();
+  assert.equal(await page.getByRole('switch', { name: '显示手机边框' }).count(), 0);
   assert.equal(await page.locator('[data-device-chrome]:visible').count(), 5);
   const go = async title => {
     await setWorkspacePanel(page, '页面目录', true);
@@ -53,30 +50,26 @@ try {
     assert.equal(bounds.scrollY, 0, JSON.stringify(bounds));
   };
   await openPageExceptions(page);
-  await page.getByLabel('异常场景', { exact: true }).selectOption('global.offline');
+  await page.getByLabel('网络状态', { exact: true }).selectOption('global.offline');
   await page.locator('[data-operation-state]').getByText('模拟网络不可用，本次操作未提交。').waitFor();
-  await page.getByLabel('异常场景', { exact: true }).selectOption('global.weak');
+  await page.getByLabel('网络状态', { exact: true }).selectOption('global.weak');
   await page.locator('[data-operation-state] progress').waitFor();
   await go('设备设置');
   await page.waitForTimeout(1300);
   assert.equal(await page.locator('[data-operation-state]').count(), 0);
   await go('设备列表');
-  await page.getByLabel('异常场景', { exact: true }).selectOption('global.weak');
+  await page.getByLabel('网络状态', { exact: true }).selectOption('global.weak');
   await page.locator('.console-panel').getByRole('button', { name: '恢复连接', exact: true }).click();
   await page.locator('[data-model=bw05s]').waitFor();
 
-  await page.getByLabel('异常场景', { exact: true }).selectOption('devices.failure');
+  await page.getByLabel('网络状态', { exact: true }).selectOption('devices.failure');
   await page.locator('[data-operation-state]').getByText('暂时无法获取设备列表').waitFor();
-  await page.getByLabel('重试结果').selectOption('failure');
-  await page.locator('.console-panel').getByRole('button', { name: '重试', exact: true }).click();
-  await page.waitForTimeout(1200);
-  assert.match(await page.locator('[data-operation-state]').innerText(), /暂时无法获取/);
-  await page.getByLabel('重试结果').selectOption('success');
+  assert.equal(await page.getByLabel('重试结果').count(), 0);
   await page.locator('.console-panel').getByRole('button', { name: '重试', exact: true }).click();
   await page.locator('[data-model=bw05s]').waitFor();
   await page.screenshot({ path: 'tests/artifacts/desktop.png', fullPage: true });
   await go('模式选择');
-  await page.getByLabel('异常场景', { exact: true }).selectOption('cleaning.failure');
+  await page.getByLabel('网络状态', { exact: true }).selectOption('cleaning.failure');
   await page.locator('[data-operation-state]').getByText('设备未确认启动，清洗尚未开始。').waitFor();
   await page.locator('.console-panel').getByRole('button', { name: '恢复正常', exact: true }).click();
   assert.equal(await page.locator('[data-operation-state]').count(), 0);
@@ -93,7 +86,7 @@ try {
   await page.locator('[data-mode-overlay]').waitFor({ state: 'hidden' });
   await page.waitForTimeout(350);
   await page.locator('[data-device-screen]').getByRole('button', { name: /Standard|标准/ }).first().click();
-  await page.getByLabel('异常场景', { exact: true }).selectOption('cleaning.timeout');
+  await page.getByLabel('网络状态', { exact: true }).selectOption('cleaning.timeout');
   await page.getByRole('button', { name: '开始清洗', exact: true }).click();
   await page.getByRole('button', { name: '暂停或继续清洗', exact: true }).waitFor();
   await page.getByRole('button', { name: '暂停或继续清洗', exact: true }).click();
@@ -101,13 +94,13 @@ try {
   await page.getByRole('button', { name: '暂停或继续清洗', exact: true }).click();
   await page.getByRole('button', { name: '暂停或继续清洗', exact: true }).getByText(/暂停|Pause/).waitFor();
   await page.screenshot({ path: 'tests/artifacts/running.png', fullPage: true });
-  await page.getByLabel('异常场景', { exact: true }).selectOption('running.interrupted');
+  await page.getByLabel('网络状态', { exact: true }).selectOption('running.interrupted');
   await page.waitForTimeout(6000);
   assert.match(await page.locator('[data-operation-state]').innerText(), /连接已中断/);
   await go('设备信息');
   await page.locator('[data-device-screen]').getByRole('button', { name: /设备名称|Device Name/ }).click();
   await page.locator('[data-device-screen] input').fill('BW05S Test');
-  await page.getByLabel('异常场景', { exact: true }).selectOption('settings.rename');
+  await page.getByLabel('网络状态', { exact: true }).selectOption('settings.rename');
   assert.equal(await page.locator('[data-device-screen] input').inputValue(), 'BW05S Test');
   await page.locator('.console-panel').getByRole('button', { name: '重试', exact: true }).click();
   await page.locator('[data-device-screen] input').waitFor({ state: 'hidden' });
@@ -126,7 +119,7 @@ try {
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('BW05S_demo_v1:device-name'))), 'BW05S Test');
   await go('宝宝物品');
   await page.locator('[data-device-screen] button').filter({ has: page.locator('svg.lucide-plus') }).click();
-  await page.getByLabel('异常场景', { exact: true }).selectOption('items.save');
+  await page.getByLabel('网络状态', { exact: true }).selectOption('items.save');
   const inputs = page.locator('[data-device-screen] input');
   await inputs.first().fill('Test Bottle');
   await inputs.nth(1).fill('2026-11-01');
@@ -144,7 +137,7 @@ try {
   await page.locator('[data-model=bw05s]').waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('BW05S_demo_v1:device-name')), null);
   assert.equal(await page.evaluate(() => localStorage.getItem('unrelated-test')), 'keep');
-  await page.getByLabel('异常场景', { exact: true }).selectOption('devices.loading');
+  await page.getByLabel('网络状态', { exact: true }).selectOption('devices.loading');
   await openGlobalTools(page);
   await page.getByRole('button', { name: '重置整个 Demo', exact: true }).click();
   await openPageExceptions(page);
@@ -185,11 +178,11 @@ try {
     const rect = await page.locator('[data-device-frame]').boundingBox();
     assert.ok(rect.width > 300 && rect.x >= 0 && rect.x + rect.width <= width + 1, `phone framing at ${width}: ${JSON.stringify(rect)}`);
     await openPageExceptions(page);
-    await page.getByLabel('异常场景', { exact: true }).selectOption('devices.empty');
+    await page.getByLabel('网络状态', { exact: true }).selectOption('devices.empty');
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `tests/artifacts/mobile-${width}.png`, fullPage: true });
     await page.keyboard.press('Escape');
   }
   assert.deepEqual(errors, []);
-  console.log('PASS: desktop/mobile, immediate scenes, retry policies, forms, isolated resets, persistent stacked controls, framing, no runtime errors');
+  console.log('PASS: desktop/mobile, immediate scenes, retry recovery, forms, isolated resets, persistent stacked controls, framing, no runtime errors');
 } finally { await browser.close(); }

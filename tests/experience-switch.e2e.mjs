@@ -1,3 +1,4 @@
+import { openMobileAddress } from './workspace-controls.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
@@ -25,7 +26,7 @@ try{
    const route=`/cleaning-machine/models/${model}/${screen}`;
    await page.goto(`${base}#/demo${route}`);await ready('demo',`#/demo${route}`);
    const before=await page.evaluate(()=>window.__experienceDocumentId);
-   await page.getByRole('button',{name:'移动版',exact:true}).click();
+   await openMobileAddress(page);
    await ready('app',`#/app${route}`);
    assert.notEqual(await page.evaluate(()=>window.__experienceDocumentId),before,'switch loads a new document');
    await page.reload();await ready('app',`#/app${route}`);
@@ -35,11 +36,6 @@ try{
    await ready('demo',`#/demo${route}`);
    if(model==='bw05p'&&screen==='home')await page.screenshot({path:'tests/artifacts/experience-switch/bw05p-home-fixed.png'});
  }
- // A second click before unloading must not insert a duplicate mobile history entry.
- await page.goto(`${base}#/demo/cleaning-machine/models/bw05p/home`);await ready('demo','#/demo/cleaning-machine/models/bw05p/home');
- await page.evaluate(()=>{const button=document.querySelector('[aria-label="预览版本"] button[title="移动版"]');button.click();button.click()});
- await ready('app','#/app/cleaning-machine/models/bw05p/home');
- await page.goBack();await ready('demo','#/demo/cleaning-machine/models/bw05p/home');
  for(const width of[320,390,1024,1512,1920]){
    await page.setViewportSize({width,height:1100});
    await page.goto(`${base}#/app/cleaning-machine/models/bw05p/home`);await ready('app','#/app/cleaning-machine/models/bw05p/home');
@@ -48,5 +44,5 @@ try{
  }
  assert.deepEqual(missing,[],'no transient NotFound during valid switches or history navigation');
  assert.deepEqual(errors,[]);
- console.log('PASS: 12 model/page combinations, complete document switches, reload, browser back/forward, manual hash entry, rapid duplicate click, no NotFound flash; no mobile consoles at 5 widths.');
+ console.log('PASS: 12 model/page combinations, complete document switches, reload, browser back/forward, manual hash entry, QR destinations, no NotFound flash; no mobile consoles at 5 widths.');
 }finally{await browser.close()}

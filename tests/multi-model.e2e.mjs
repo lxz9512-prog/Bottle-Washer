@@ -186,8 +186,8 @@ try {
     await page.locator('.console-panel > header').scrollIntoViewIfNeeded();
     await page.locator('.directory-panel').waitFor();
     assert.equal(await page.locator('.directory-panel').getByRole('button', { name: '智能模式运行', exact: true }).count(), id === 'bw05s' ? 1 : 0);
-    assert.equal(await page.getByLabel('设备设计状态').locator('option[value="filter-soon"]').count(), id === 'bw05a' ? 0 : 1);
-    assert.equal(await page.locator('.console-toolbar select').count(), 1, 'no model selector in console');
+    assert.equal(await page.getByLabel('设备状态').locator('option[value="filter-soon"]').count(), id === 'bw05a' ? 0 : 1);
+    assert.equal(await page.locator('.state-fields select').count(), 2, 'no model selector in console');
     await page.getByRole('button', { name: '手机体验二维码' }).click();
     assert.match(await page.getByRole('dialog', { name: '手机体验', exact: true }).locator('a').getAttribute('href'), new RegExp(`/app/cleaning-machine/models/${id}/home`));
     await page.getByRole('button', { name: '关闭手机体验' }).click();
@@ -196,12 +196,12 @@ try {
     await page.locator('.bw-consumable-card.hepa').waitFor();
     assert.equal(await page.locator('.bw-consumable-card.water').count(), id === 'bw05a' ? 0 : 1);
     await page.locator('.directory-panel').getByRole('button', { name: '模式选择', exact: true }).click();
-    await page.getByLabel('设备设计状态').selectOption('error-df');
+    await page.getByLabel('设备状态').selectOption('error-df');
     await page.getByRole('dialog', { name: '故障提示', exact: true }).getByRole('button', { name: '好的', exact: true }).click();
-    assert.equal(await page.getByLabel('设备设计状态').inputValue(), 'normal');
-    await page.getByLabel('设备设计状态').selectOption('offline');
+    assert.equal(await page.getByLabel('设备状态').inputValue(), 'normal');
+    await page.getByLabel('设备状态').selectOption('offline');
     assert.ok(await page.locator('[data-mode=auto] .bw-mode-open').isDisabled());
-    await page.getByLabel('设备设计状态').selectOption('normal');
+    await page.getByLabel('设备状态').selectOption('normal');
     assert.equal(await page.locator('[data-mode=auto] .bw-mode-open').isDisabled(), false);
   }
   assert.deepEqual(errors, []);

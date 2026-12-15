@@ -100,13 +100,10 @@ try {
   assert.equal(await pcControl('bw05p').getAttribute('aria-label'), '启动 BW05P');
   assert.equal(await pcControl('bw05a').getAttribute('aria-label'), '暂停 BW05A', 'controls target the card, not the last opened model');
   await pcControl('bw05p').click(); await pc.clock.runFor(1200);
-  await pc.getByLabel('异常场景', { exact: true }).selectOption('running.failure');
+  await pc.getByLabel('网络状态', { exact: true }).selectOption('running.failure');
   assert.equal(await pcControl('bw05p').getAttribute('aria-label'), '暂停 BW05P', 'failure preview does not change the running state');
-  await pc.getByLabel('重试结果', { exact: true }).selectOption('failure');
-  await pcControl('bw05p').click(); await pc.clock.runFor(1200);
-  assert.equal(await pcControl('bw05p').getAttribute('aria-label'), '暂停 BW05P', 'failed command does not pause early');
-  await pc.getByLabel('重试结果', { exact: true }).selectOption('success');
-  await pc.locator('.device-control-feedback').getByRole('button', { name: '重试', exact: true }).click();
+  await pcControl('bw05p').click();
+  assert.equal(await pcControl('bw05p').getAttribute('aria-label'), '暂停 BW05P', 'retry does not pause before confirmation');
   await pc.clock.runFor(1200);
   assert.equal(await pcControl('bw05p').getAttribute('aria-label'), '启动 BW05P');
   assert.equal(await pcControl('bw05s').getAttribute('aria-label'), '暂停 BW05S');

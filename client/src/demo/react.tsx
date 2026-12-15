@@ -53,7 +53,7 @@ export function useOperation(request: Request) {
     } else demoEngine.run(proxy.current);
   };
 }
-export function selectScene(id: string, operations: Operation[], retry: 'success' | 'failure') {
+export function selectScene(id: string, operations: Operation[]) {
   if (isApp) return;
   demoEngine.normal();
   const scene = getScene(id);
@@ -62,7 +62,7 @@ export function selectScene(id: string, operations: Operation[], retry: 'success
   const request = operation && registry.get(operation);
   if (!request) return;
   request.edit?.();
-  demoEngine.run(request, { previewId: id, injection: { sceneId: id, policy: 'once', retry } });
+  demoEngine.run(request, { previewId: id });
 }
 export function resetDemo(stage?: Stage) {
   demoEngine.normal();

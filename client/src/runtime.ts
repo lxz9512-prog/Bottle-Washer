@@ -17,19 +17,6 @@ export function experienceHash(hash: string, mode: 'app' | 'demo') {
   return `#/${mode}${businessRoute || notifications ? route : ''}`;
 }
 
-export function switchExperience(mode: 'app' | 'demo') {
-  const destination = new URL(window.location.href);
-  const current = resolveEntry(destination.hash, window.matchMedia('(max-width: 768px)').matches);
-  if (current.mode === mode && current.base === `/${mode}`) return;
-  destination.hash = experienceHash(destination.hash, mode);
-  if (mode === 'demo') destination.searchParams.set('preview', 'pc');
-  else destination.searchParams.delete('preview');
-  // Do not notify the current HashRouter about a route from the other experience.
-  // The target document initializes its own routes, stores and timers together.
-  window.history.pushState(null, '', destination);
-  window.location.reload();
-}
-
 const compact = window.matchMedia('(max-width: 768px)').matches;
 const phone = window.matchMedia('(max-width: 1023px) and (pointer: coarse)').matches;
 const url = new URL(window.location.href);

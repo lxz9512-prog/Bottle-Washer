@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { QrCode, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { experienceHash } from '../runtime';
-import PreviewSwitcher from './PreviewSwitcher';
+import './preview.css';
 
 export default function PreviewControls() {
   const location = useLocation();
@@ -28,15 +28,14 @@ export default function PreviewControls() {
   }, [shareOpen]);
   return (
     <div className="preview-controls">
-      <PreviewSwitcher />
       <button
         type="button"
         className="preview-share"
         aria-label="手机体验二维码"
         onClick={() => setShareOpen(true)}
       >
-        <QrCode size={16} />
-        <span>手机扫码访问</span>
+        <QrCode size={14} />
+        <span><span className="qr-prefix">手机</span>扫码访问</span>
       </button>
       {shareOpen && (
         <dialog

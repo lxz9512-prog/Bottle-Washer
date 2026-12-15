@@ -19,3 +19,13 @@ export async function setWorkspacePanel(page, name, open) {
     await Promise.all(node.getAnimations().map(animation => animation.finished.catch(() => {})));
   });
 }
+
+// Follow the address shown beside the QR code in this test tab so that
+// browser history and storage isolation can be checked across both entries.
+export async function openMobileAddress(page) {
+  await page.getByRole('button', { name: '手机体验二维码', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '手机体验', exact: true });
+  const url = await dialog.getByRole('link').getAttribute('href');
+  await dialog.getByRole('button', { name: '关闭手机体验' }).click();
+  await page.goto(url);
+}

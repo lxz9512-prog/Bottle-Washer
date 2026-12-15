@@ -1,3 +1,4 @@
+import { openMobileAddress } from './workspace-controls.mjs';
 import { chromium, devices } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -42,7 +43,7 @@ try {
     pc.hash = '/demo';
     await page.goto(pc.href);
     await page.locator('[data-device-frame]').waitFor();
-    await page.getByRole('button', { name: '移动版', exact: true }).click();
+    await openMobileAddress(page);
     await page.locator('[data-app-screen]').waitFor();
     assert.equal(new URL(page.url()).searchParams.has('preview'), false);
     await page.setViewportSize({ width: 420, height: 912 });

@@ -1,4 +1,4 @@
-import { openGlobalTools, openPageExceptions, setWorkspacePanel } from './workspace-controls.mjs';
+import { openMobileAddress, openGlobalTools, openPageExceptions, setWorkspacePanel } from './workspace-controls.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -14,7 +14,7 @@ try {
   const switchTo = async mode => {
     const old = await page.evaluate(() => window.__previewTestMarker = crypto.randomUUID());
     if (mode === 'app') {
-      await page.getByRole('group', { name: '预览版本', exact: true }).getByRole('button', { name: '移动版', exact: true }).click();
+      await openMobileAddress(page);
     } else {
       // Mobile mode contains no tool UI. Open the equivalent PC entry explicitly.
       const target = new URL(page.url());
@@ -108,7 +108,7 @@ try {
   await page.locator('.global-panel').waitFor();
   assert.equal(await page.locator('.workspace-header').count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  assert.equal(await page.locator('.global-panel .preview-switcher').count(), 1);
+  assert.equal(await page.locator('.global-panel .preview-switcher').count(), 0);
   assert.equal(await page.locator('.global-panel').getByRole('button', { name: '手机体验二维码' }).count(), 1);
   await page.screenshot({ path: 'tests/artifacts/preview/demo-mobile-controls.png', fullPage: true });
   for (const size of [{ width: 375, height: 667 }, { width: 548, height: 914 }, { width: 900, height: 768 }, { width: 1366, height: 768 }]) {

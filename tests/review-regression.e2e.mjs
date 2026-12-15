@@ -70,7 +70,7 @@ try {
   }
   await page.setViewportSize({ width: 1500, height: 1000 });
   await page.goto(base + '#/demo/cleaning-machine/models/bw05s/water-softener');
-  const select = page.getByLabel('设备设计状态');
+  const select = page.getByLabel('设备状态');
   assert.ok(await select.locator('[value=filter-expired]').isDisabled());
   await page.locator('[data-installation-status]').click();
   await page.getByRole('radio', { name: '已安装', exact: true }).click();

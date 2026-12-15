@@ -98,35 +98,31 @@ try {
     for (const dark of [false, true]) {
       await consoleOpen();
       await setTheme(dark);
-      for (const frame of [true, false]) {
-        await consoleOpen();
-        await page.getByRole('switch', { name: '显示手机边框' }).setChecked(frame);
-        if (compact) await page.keyboard.press('Escape');
-        for (let i = 0; i < titles.length; i++) {
-          await go(titles[i]);
-          const name = `${compact ? 'mobile' : 'desktop'}-${dark ? 'dark' : 'light'}-${frame ? 'frame' : 'plain'}-${i}`;
-          await inspect(name, !compact && frame);
-          await checkScrollEnds(name);
-        }
-        await go('宝宝物品');
-        const phone = page.locator('[data-device-screen]');
-        await phone.getByRole('button').filter({ has: page.locator('svg.lucide-plus') }).click();
-        await inspect(`form-${compact}-${dark}-${frame}`);
-        await checkScrollEnds('new item form');
-        await phone.getByRole('button').filter({ has: page.locator('svg.lucide-chevron-left') }).click();
-        await phone.locator('button').filter({ has: page.locator('svg.lucide-chevron-right') }).first().click();
-        await inspect(`detail-${compact}-${dark}-${frame}`, !compact && frame);
-        await checkScrollEnds('item detail');
-        await phone.getByRole('button').filter({ has: page.locator('svg.lucide-pencil') }).click();
-        await inspect(`edit-${compact}-${dark}-${frame}`);
-        await checkScrollEnds('edit item form');
+      if (compact) await page.keyboard.press('Escape');
+      for (let i = 0; i < titles.length; i++) {
+        await go(titles[i]);
+        const name = `${compact ? 'mobile' : 'desktop'}-${dark ? 'dark' : 'light'}-frame-${i}`;
+        await inspect(name, !compact);
+        await checkScrollEnds(name);
       }
+      await go('宝宝物品');
+      const phone = page.locator('[data-device-screen]');
+      await phone.getByRole('button').filter({ has: page.locator('svg.lucide-plus') }).click();
+      await inspect(`form-${compact}-${dark}-frame`);
+      await checkScrollEnds('new item form');
+      await phone.getByRole('button').filter({ has: page.locator('svg.lucide-chevron-left') }).click();
+      await phone.locator('button').filter({ has: page.locator('svg.lucide-chevron-right') }).first().click();
+      await inspect(`detail-${compact}-${dark}-frame`, !compact);
+      await checkScrollEnds('item detail');
+      await phone.getByRole('button').filter({ has: page.locator('svg.lucide-pencil') }).click();
+      await inspect(`edit-${compact}-${dark}-frame`);
+      await checkScrollEnds('edit item form');
     }
   }
   await page.setViewportSize({ width: 1512, height: 1100 });
   await page.waitForTimeout(200);
   await consoleOpen();
-  await page.getByRole('switch', { name: '显示手机边框' }).check();
+  assert.equal(await page.getByRole('switch', { name: '显示手机边框' }).count(), 0);
   await setTheme(false);
   await go('模式选择');
   await page.locator('[data-device-screen]').getByRole('button', { name: /Breast Pump|吸奶器/ }).first().click();
@@ -138,7 +134,7 @@ try {
   const gallery = await browser.newPage({ viewport: { width: 1120, height: 1600 } });
   await gallery.setContent(`<style>body{margin:0;padding:20px;background:#edf0f2;font:14px system-ui}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}figure{margin:0}img{width:100%;display:block}figcaption{padding:8px 0}</style><div class="grid">${captures.map(({ name, data }) => `<figure><img src="data:image/png;base64,${data}"><figcaption>${name}</figcaption></figure>`).join('')}</div>`);
   await gallery.screenshot({ path: `${directory}/all-pages.png`, fullPage: true });
-  console.log(`PASS: ${checks} safe-area checks across all pages, nested forms/details, desktop/mobile, both themes and frame states; continuous top/bottom pixels, reachable scroll ends, no runtime errors.`);
+  console.log(`PASS: ${checks} safe-area checks across all pages, nested forms/details, desktop/mobile, both themes with a fixed frame; continuous top/bottom pixels, reachable scroll ends, no runtime errors.`);
 } finally {
   await browser.close();
 }

@@ -1,11 +1,9 @@
-.preview-switcher { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 6px; background: var(--demo-surface); color: var(--demo-muted); flex-shrink: 0; color-scheme: light; }
-.preview-switcher button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; flex: 1; height: 30px; padding: 0 10px; border-radius: 4px; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; }
-.preview-switcher button[aria-pressed=true] { background: #fff; color: var(--demo-blue-ink); box-shadow: 0 1px 3px #18395f14; }
-.preview-switcher button:focus-visible, .preview-share:focus-visible { outline: 2px solid var(--demo-blue); outline-offset: 2px; }
-.preview-switcher svg { flex-shrink: 0; }
-.preview-controls { width: 100%; display: flex; flex-direction: column; gap: 8px; color-scheme: light; }
-.preview-controls .preview-share { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 6px 10px; border: 1px solid var(--demo-border); border-radius: 5px; background: #fff; color: var(--demo-blue-ink); font-size: 13px; cursor: pointer; }
-.global-panel .preview-controls { padding-bottom: 8px; }
+.preview-share:focus-visible { outline: 2px solid var(--demo-blue); outline-offset: 2px; }
+.preview-controls { min-width: 0; display: flex; flex-direction: column; color-scheme: light; }
+.preview-controls .preview-share { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 34px; padding: 0 5px; white-space: nowrap; border: 1px solid var(--demo-border); border-radius: 5px; background: #fff; color: var(--demo-blue-ink); font-size: 12px; cursor: pointer; }
+@container global (max-width: 244px) {
+  .preview-share .qr-prefix { display: none; }
+}
 .share-dialog { position: fixed; inset: 0; margin: auto; z-index: 100; width: min(340px, calc(100vw - 32px)); border: 1px solid var(--demo-border); border-radius: 8px; padding: 20px; background: white; color: var(--demo-ink); box-shadow: 0 8px 60px #18395f33; }
 .share-dialog header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding: 0; border: 0; }
 .share-dialog h2 { font-size: 16px; font-weight: 600; margin: 0; }
